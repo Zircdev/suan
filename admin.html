@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>控制面板 - Instand</title>
+  <title>控制面板 - Suan</title>
   <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="css/motion.css">
 <script src="js/motion.js" defer></script>
@@ -198,8 +198,8 @@
             <!-- 站点名称 -->
             <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
               <label class="block text-sm font-medium text-gray-700 mb-1.5">站点名称</label>
-              <p class="text-xs text-gray-400 mb-3">将显示在浏览器标题栏，默认"Instand"</p>
-              <input id="cfgSiteName" type="text" maxlength="30" placeholder="Instand"
+              <p class="text-xs text-gray-400 mb-3">将显示在浏览器标题栏，默认"Suan"</p>
+              <input id="cfgSiteName" type="text" maxlength="30" placeholder="Suan"
                      class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-gray-300 focus:bg-white transition-colors" />
             </div>
 
@@ -212,7 +212,7 @@
                 </button>
               </div>
               <p class="text-xs text-gray-400 mb-3">在首页顶部显示一条横幅通知，可自定义文案</p>
-              <textarea id="cfgNoticeText" rows="3" maxlength="500" placeholder="例：欢迎来到 Instand！今晚 8 点有线上活动
+              <textarea id="cfgNoticeText" rows="3" maxlength="500" placeholder="例：欢迎来到 Suan！今晚 8 点有线上活动
                         class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-gray-300 focus:bg-white transition-colors"></textarea>
             </div>
 
@@ -556,7 +556,7 @@
 
   <footer class="w-full px-6 py-4">
     <div class="max-w-6xl mx-auto flex items-center justify-between text-xs text-gray-400">
-      <span>© 2026 Instand 控制面板</span>
+      <span>© 2026 Suan 控制面板</span>
       <a href="https://github.com/RuiweihanHub" target="_blank" class="hover:text-gray-600 transition-colors">GitHub</a>
     </div>
   </footer>
@@ -634,7 +634,7 @@
     document.getElementById('statsRefreshBtn').addEventListener('click', loadStats);
 
     // ==================== 网站设置 ====================
-    let siteCfg = { siteName: 'Instand', noticeText: '', noticeEnabled: false, maintainMode: false, festivalMode: false };
+    let siteCfg = { siteName: 'Suan', noticeText: '', noticeEnabled: false, maintainMode: false, festivalMode: false };
     function knob(toggleId, knobId, on) { const tk = document.getElementById(toggleId); const kb = document.getElementById(knobId); tk.classList.toggle('bg-gray-900', on); tk.classList.toggle('bg-gray-200', !on); kb.style.transform = on ? 'translateX(20px)' : 'translateX(0)'; }
     function bindToggle(toggleId, knobId, getter, setter) { const tk = document.getElementById(toggleId); tk.addEventListener('click', () => { setter(!getter()); knob(toggleId, knobId, getter()); }); }
     async function loadSiteConfig() {

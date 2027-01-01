@@ -1,4 +1,4 @@
-// Instand 用户管理系统 - 前端交互
+// Suan 用户管理系统 - 前端交互
 // 依赖后端 API：/api/users/register、/api/users/login、/api/users
 
 // ==================== 弹窗控制 ====================

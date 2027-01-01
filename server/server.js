@@ -1,4 +1,4 @@
-// Instand 用户管理系统 - 后端入口
+// Suan 用户管理系统 - 后端入口
 // 纯 Node.js 实现（http + crypto），无第三方依赖
 // 静态托管 G:\New RuiHub 下的网页文件 + 提供 /api 用户管理接口 + /api/admin 管理员接口
 const http = require('http');
@@ -102,7 +102,7 @@ function recalcLevel(u) {
 // ---------------- 网站设置存储 ----------------
 const SITE_CONFIG_FILE = path.join(DATA_DIR, 'site-config.json');
 const DEFAULT_SITE_CONFIG = {
-  siteName: 'Instand',
+  siteName: 'Suan',
   noticeText: '',
   noticeEnabled: false,
   maintainMode: false,
@@ -1333,7 +1333,7 @@ if (!fin.stocks.length) {
     creator: 'system', createdAt: now
   });
   fin.stocks.push({
-    id: finId(), symbol: 'INSTD', name: 'Instand', icon: '🏛️', kind: 'stock',
+    id: finId(), symbol: 'INSTD', name: 'Suan', icon: '🏛️', kind: 'stock',
     unit: '股', basePrice: 100, volatility: 0.02,
     desc: '本平台的代表股票，随站内生态起伏。',
     creator: 'system', createdAt: now
@@ -3244,7 +3244,7 @@ if (method === 'POST' && p === '/api/finance/withdraw') {
   if (method === 'POST' && p === '/api/admin/site/config') {
     let body;
     try { body = JSON.parse(await readBody(req)); } catch (e) { return sendJson(res, 400, { success: false, error: '请求格式错误' }); }
-    if (typeof body.siteName === 'string') siteConfig.siteName = String(body.siteName).trim().slice(0, 30) || 'Instand';
+    if (typeof body.siteName === 'string') siteConfig.siteName = String(body.siteName).trim().slice(0, 30) || 'Suan';
     if (typeof body.noticeText === 'string') siteConfig.noticeText = String(body.noticeText).slice(0, 500);
     if (typeof body.noticeEnabled === 'boolean') siteConfig.noticeEnabled = body.noticeEnabled;
     if (typeof body.maintainMode === 'boolean') siteConfig.maintainMode = body.maintainMode;
@@ -3734,7 +3734,7 @@ const server = http.createServer((req, res) => {
 if (require.main === module) {
   server.listen(PORT, HOST, () => {
     startMemoryJanitor();
-    console.log(`Instand 服务已启动: http://${HOST}:${PORT}`);
+    console.log(`Suan 服务已启动: http://${HOST}:${PORT}`);
     console.log(`静态目录: ${ROOT}`);
     console.log(`用户数据: ${DATA_FILE}（当前 ${users.length} 个用户）`);
   });

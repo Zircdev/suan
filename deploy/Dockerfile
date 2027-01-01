@@ -1,4 +1,4 @@
-# Instand 后端：纯 Node.js，无第三方依赖
+# Suan 后端：纯 Node.js，无第三方依赖
 FROM node:20-alpine
 
 WORKDIR /app/server

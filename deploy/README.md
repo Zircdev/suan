@@ -1,4 +1,4 @@
-# Instand 云端部署说明
+# Suan 云端部署说明
 
 后端是**纯 Node.js（零第三方依赖）**，`server/server.js` 可直接在任何 Node 18+ 环境或容器里跑。
 
@@ -17,19 +17,19 @@
 
 ```bash
 # 仓库根目录执行
-docker build -f deploy/Dockerfile -t instand .
-docker run -d --name instand \
+docker build -f deploy/Dockerfile -t suan .
+docker run -d --name suan \
   -p 8080:8080 \
-  -v /srv/instand-data:/data \
+  -v /srv/suan-data:/data \
   -e DATA_DIR=/data \
-  instand
+  suan
 ```
 
 ### B. 直接跑 Node（无 Docker）
 
 ```bash
 node server/server.js
-# 环境变量：PORT=8080 DATA_DIR=/var/lib/instand
+# 环境变量：PORT=8080 DATA_DIR=/var/lib/suan
 ```
 
 ## 数据迁移

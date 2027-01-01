@@ -1,7 +1,7 @@
-// ESA 边缘函数入口：托管 Instand / suan 静态站点，并代理 /api 到后端服务
+// ESA 边缘函数入口：托管 Suan / suan 静态站点，并代理 /api 到后端服务
 // 仅使用 Web 标准 API（Request / Response / fetch / URL），不依赖 Node 内置模块。
 
-const SITE_NAME = 'Instand';
+const SITE_NAME = 'Suan';
 const API_PREFIX = '/api/';
 
 // 不允许通过静态资源暴露的目录与文件（包含后端源码、用户数据与构建配置）

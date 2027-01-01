@@ -1,4 +1,4 @@
-// ==================== Instand 公共前端模块 site.js ====================
+// ==================== Suan 公共前端模块 site.js ====================
 // 全站移动端样式（统一注入，保证所有页面都适配手机）
 (function(){
   if (document.getElementById('mobileCssLink')) return;
@@ -33,7 +33,7 @@ const LEVEL_META = {
 };
 
 // ---------- 节日模式（手动开关 + 中国传统节日自动） ----------
-let SITE_CONFIG = { siteName: 'Instand', noticeText: '', noticeEnabled: false, maintainMode: false, festivalMode: false };
+let SITE_CONFIG = { siteName: 'Suan', noticeText: '', noticeEnabled: false, maintainMode: false, festivalMode: false };
 let siteConfigLoaded = false;
 
 function festivalCssColor() {
@@ -402,7 +402,7 @@ function renderNav() {
   <nav class="w-full px-6 py-4 site-nav-bar">
     <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
       <div class="flex items-center gap-8">
-        <a href="/index.html" class="text-xl font-semibold text-gray-900 hover:text-gray-700 transition-colors">Instand</a>
+        <a href="/index.html" class="text-xl font-semibold text-gray-900 hover:text-gray-700 transition-colors">Suan</a>
         <div class="flex items-center gap-6 text-sm">
           ${linksHtml}
           <button id="drawerToggle" class="site-drawer-btn" title="更多" aria-label="打开抽屉菜单">
