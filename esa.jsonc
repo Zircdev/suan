@@ -1,5 +1,8 @@
 {
 "name": "suan",
 "entry": "./analyze.js",
-"installCommand": "npm install"
+"installCommand": "npm install",
+"assets": {
+"directory": "."
+}
 }

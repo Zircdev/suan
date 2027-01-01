@@ -1,66 +1,186 @@
-const fs = require('fs');
-const zlib = require('zlib');
-// 简易 PNG 解码（只读未压缩的 RGBA 或过滤后的 IDAT，用 zlib 解压 + 处理 filter）
-function decodePNG(file) {
-  const buf = fs.readFileSync(file);
-  const sig = buf.slice(0, 8).toString('hex');
-  if (sig !== '89504e470d0a1a0a') throw new Error('not png');
-  let pos = 8, w = 0, h = 0, bitDepth, colorType, idat = [];
-  while (pos < buf.length) {
-    const len = buf.readUInt32BE(pos);
-    const type = buf.slice(pos + 4, pos + 8).toString('ascii');
-    const data = buf.slice(pos + 8, pos + 8 + len);
-    if (type === 'IHDR') { w = data.readUInt32BE(0); h = data.readUInt32BE(4); bitDepth = data[8]; colorType = data[9]; }
-    else if (type === 'IDAT') idat.push(data);
-    pos += 12 + len;
+// ESA 边缘函数入口：托管 Instand / suan 静态站点，并代理 /api 到后端服务
+// 仅使用 Web 标准 API（Request / Response / fetch / URL），不依赖 Node 内置模块。
+
+const SITE_NAME = 'Instand';
+const API_PREFIX = '/api/';
+
+// 不允许通过静态资源暴露的目录与文件（包含后端源码、用户数据与构建配置）
+const BLOCKED_PREFIXES = [
+  '/server/',
+  '/deploy/',
+  '/_restore/',
+  '/deploy_static/',
+  '/apk/',
+  '/.git/'
+];
+
+const BLOCKED_FILES = new Set([
+  '/esa.jsonc',
+  '/package.json',
+  '/package-lock.json',
+  '/Dockerfile',
+  '/README.md'
+]);
+
+// 后端默认地址：可在 ESA 控制台环境变量 BACKEND_URL 中覆盖
+const DEFAULT_BACKEND = '';
+
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Referrer-Policy': 'strict-origin-when-cross-origin'
+};
+
+const DEFAULT_SITE_CONFIG = {
+  siteName: SITE_NAME,
+  noticeText: '',
+  noticeEnabled: false,
+  maintainMode: false,
+  festivalMode: false
+};
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+};
+
+function jsonResponse(payload, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: Object.assign(
+      { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+      SECURITY_HEADERS,
+      CORS_HEADERS,
+      extraHeaders
+    )
+  });
+}
+
+function applySecurityHeaders(response) {
+  if (!response || typeof response.headers === 'undefined') return response;
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+    if (!headers.has(key)) headers.set(key, value);
   }
-  const raw = zlib.inflateSync(Buffer.concat(idat));
-  const bpp = colorType === 6 ? 4 : colorType === 2 ? 3 : 1;
-  const stride = w * bpp;
-  const px = Buffer.alloc(w * h * 4);
-  let prev = Buffer.alloc(stride);
-  let offset = 0;
-  for (let y = 0; y < h; y++) {
-    const f = raw[offset]; offset++;
-    const line = raw.slice(offset, offset + stride); offset += stride;
-    const recon = Buffer.alloc(stride);
-    for (let i = 0; i < stride; i++) {
-      const a = i >= bpp ? recon[i - bpp] : 0;
-      const b = prev[i];
-      const c = i >= bpp ? prev[i - bpp] : 0;
-      let v = line[i];
-      switch (f) {
-        case 0: break;
-        case 1: v += a; break;
-        case 2: v += b; break;
-        case 3: v += (a + b) >> 1; break;
-        case 4: { const p = a + b - c; const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); v += (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c); break; }
-      }
-      recon[i] = v & 0xff;
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
+function isBlockedPath(pathname) {
+  if (BLOCKED_FILES.has(pathname)) return true;
+  for (const prefix of BLOCKED_PREFIXES) {
+    if (pathname.startsWith(prefix)) return true;
+  }
+  return false;
+}
+
+function readBackendCandidates(env) {
+  const configured = (env && env.BACKEND_URL ? String(env.BACKEND_URL) : '').trim();
+  const candidates = [];
+  if (configured) {
+    for (const item of configured.split(',')) {
+      const value = item.trim().replace(/\/+$/, '');
+      if (value) candidates.push(value);
     }
-    for (let i = 0; i < stride; i++) px[y * stride + i] = recon[i];
-    if (bpp === 3) for (let i = 0; i < w; i++) { const s = y * stride + i * 3; px.fill(255, y * stride + w * 3 + i * 4 - 1, y * stride + w * 3 + i * 4); }
-    prev = recon;
   }
-  return { w, h, px };
+  if (DEFAULT_BACKEND) candidates.push(DEFAULT_BACKEND);
+  return candidates;
 }
-const img = decodePNG('G:/New RuiHub/preview-card.png');
-const { w, h, px } = img;
-function at(x, y) {
-  if (x < 0 || y < 0 || x >= w || y >= h) return null;
-  const i = (y * w + x) * 4;
-  return [px[i], px[i+1], px[i+2]];
+
+async function proxyToBackend(request, env) {
+  const candidates = readBackendCandidates(env);
+  if (candidates.length === 0) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: '后端服务未配置',
+        hint: '请在 ESA 控制台设置环境变量 BACKEND_URL，或将 server/server.js 部署为独立的 Node 服务'
+      },
+      503
+    );
+  }
+
+  const url = new URL(request.url);
+  const headers = new Headers(request.headers);
+  headers.delete('Host');
+
+  let lastError = 'unknown';
+  for (const base of candidates) {
+    const target = base + url.pathname + url.search;
+    try {
+      const init = {
+        method: request.method,
+        headers,
+        redirect: 'manual'
+      };
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        init.body = await request.arrayBuffer();
+      }
+      const response = await fetch(target, init);
+      return applySecurityHeaders(response);
+    } catch (err) {
+      lastError = err && err.message ? err.message : String(err);
+    }
+  }
+
+  return jsonResponse(
+    { ok: false, error: '后端服务暂时不可用', detail: lastError },
+    502
+  );
 }
-// 采样：卡片A大致在 x=60,y=210 附近（窗口760x420，p-10=40，卡片160x140，两个卡片各占区域）
-console.log('size', w + 'x' + h);
-console.log('bg-l(60,20)=' + at(60,20).join(','));
-console.log('cardA-center(100,200)=' + at(100,200).join(','));
-console.log('cardA-edge(70,190)=' + at(70,190).join(','));
-// 全图统计偏色柱状（用于判断彩色是否出现在边缘区域）
-let colorful = 0;
-for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) {
-  const c = at(x, y); if (!c) continue;
-  const max = Math.max(c[0],c[1],c[2]), min = Math.min(c[0],c[1],c[2]);
-  if (max - min > 40 && max > 90) colorful++;
+
+function handleApi(request, env, pathname) {
+  if (pathname === '/api/health' || pathname === '/api/ping') {
+    return jsonResponse({ ok: true, status: 'ok', site: SITE_NAME, ts: Date.now() });
+  }
+
+  if (pathname === '/api/site/config' && request.method === 'GET') {
+    if (!readBackendCandidates(env).length) {
+      return jsonResponse(DEFAULT_SITE_CONFIG);
+    }
+  }
+
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
+
+  return proxyToBackend(request, env);
 }
-console.log('colorful-samples:', colorful);
+
+function serveAssets(request, env) {
+  if (!env || !env.Assets || typeof env.Assets.fetch !== 'function') {
+    return jsonResponse(
+      { ok: false, error: '静态资源未配置', hint: '请在 esa.jsonc 中配置 assets.directory' },
+      404
+    );
+  }
+  return env.Assets.fetch(request, { redirect: 'manual' }).then(applySecurityHeaders);
+}
+
+export default {
+  async fetch(request, env) {
+    try {
+      const url = new URL(request.url);
+      const pathname = url.pathname;
+
+      if (isBlockedPath(pathname)) {
+        return jsonResponse({ ok: false, error: 'Not Found' }, 404);
+      }
+
+      if (pathname.startsWith(API_PREFIX)) {
+        return handleApi(request, env, pathname);
+      }
+
+      return serveAssets(request, env);
+    } catch (err) {
+      return jsonResponse(
+        { ok: false, error: 'Internal Server Error', detail: err && err.message ? err.message : String(err) },
+        500
+      );
+    }
+  }
+};
