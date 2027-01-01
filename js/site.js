@@ -366,20 +366,13 @@ function initDrawer() {
 // ---------- 统一顶部栏 ----------
 // 用法：页面在 body 顶部放一个 <div id="navContainer"></div>，然后调用 renderNav();
 // 提供「我的页面」「控制面板(仅管理员)」「退出登录」下拉菜单，与全站一致。
-// 顶部栏主导航（论坛 / 学习已收进右侧抽屉）
+// 顶部栏主导航（仅保留用户系统入口）
 const NAV_LINKS = [
-  { href: '/dashboard.html', text: '仪表盘' },
-  { href: '/chat.html', text: '聊天' },
-  { href: '/market.html', text: '市场' },
-  { href: '/finance.html', text: '金融' },
-  { href: '/web-api.html', text: '网页接口', adminOnly: true },
+  { href: '/profile.html', text: '个人中心' },
   { href: '/admin.html', text: '控制面板', adminOnly: true }
 ];
 // 抽屉内的次级入口
-const DRAWER_LINKS = [
-  { href: '/ruiflow.html', text: '论坛', desc: 'Instand Flow · 帖子与讨论' },
-  { href: '/learn.html', text: '学习', desc: '资料 / 考试 / 作业' }
-];
+const DRAWER_LINKS = [];
 
 function renderNav() {
   const box = document.getElementById('navContainer');
