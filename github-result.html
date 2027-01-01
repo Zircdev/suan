@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GitHub 验证结果 - Instand</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="css/motion.css">
+<script src="js/motion.js" defer></script>
+
+
+  <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body class="min-h-screen bg-white text-gray-900 flex items-center justify-center p-6">
+  <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-gray-100 p-8 text-center">
+    <div class="flex items-center justify-center mb-4">
+      <svg id="iconSpinner" class="w-12 h-12 text-gray-400 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+      <svg id="iconCheck" class="hidden w-12 h-12 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+      <svg id="iconX" class="hidden w-12 h-12 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+    </div>
+    <h1 id="title" class="text-xl font-semibold text-gray-900 mb-2">处理中...</h1>
+    <p id="desc" class="text-sm text-gray-500 mb-6">请稍候</p>
+    <div class="space-y-3">
+      <a id="backToRegister" href="/register.html" class="block w-full py-2.5 bg-gray-900 text-white text-sm font-medium rounded-xl hover:bg-gray-800 transition-colors">返回注册</a>
+      <a href="/index.html" class="block w-full py-2.5 bg-gray-100 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-200 transition-colors">返回首页</a>
+    </div>
+  </div>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const success = params.get('success') === 'true';
+    const github = params.get('github') || '';
+    const error = params.get('error') || '';
+    const spinner = document.getElementById('iconSpinner');
+    const iconCheck = document.getElementById('iconCheck');
+    const iconX = document.getElementById('iconX');
+    const title = document.getElementById('title');
+    const desc = document.getElementById('desc');
+    if (success) {
+      spinner.classList.add('hidden');
+      iconCheck.classList.remove('hidden');
+      title.textContent = 'GitHub 验证成功';
+      desc.textContent = '已绑定 GitHub 账号 ' + github + '。';
+    } else {
+      spinner.classList.add('hidden');
+      iconX.classList.remove('hidden');
+      title.textContent = 'GitHub 验证失败';
+      desc.textContent = error || '授权失败，请重试。';
+    }
+  </script>
+  <footer class="w-full px-6 py-4">
+    <div class="max-w-6xl mx-auto flex items-center justify-center text-xs text-gray-400">
+      <span>© 2026 Instand</span>
+    </div>
+  </footer>
+</body>
+</html>

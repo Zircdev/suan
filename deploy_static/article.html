@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文章 - Instand</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="css/motion.css">
+<script src="js/motion.js" defer></script>
+
+
+  <style>
+    * { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Noto Sans CJK SC', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d4d4d4; border-radius: 3px; }
+
+    body { background: #fafafa; }
+
+    /* ===== 顶部栏 ===== */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50; height: 52px;
+      background: rgba(255,255,255,.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; padding: 0 20px;
+      transition: transform .25s, opacity .25s;
+    }
+    .topbar.hide { transform: translateY(-100%); opacity: 0; }
+    .topbar-back {
+      width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background .12s; flex-shrink: 0;
+    }
+    .topbar-back:hover { background: #f0f0f0; }
+    .topbar-title {
+      flex: 1; min-width: 0; margin-left: 8px; font-size: 14px; font-weight: 600; color: #111;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .topbar-share {
+      padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 500;
+      background: #1a1a1a; color: #fff; border: none; cursor: pointer; flex-shrink: 0;
+      transition: opacity .15s;
+    }
+    .topbar-share:hover { opacity: .85; }
+
+    /* ===== 文章主体 ===== */
+    .article-wrap {
+      max-width: 720px; margin: 0 auto; padding: 72px 20px 140px;
+    }
+
+    /* 板块标签 */
+    .board-tag {
+      display: inline-block; padding: 3px 10px; border-radius: 5px;
+      font-size: 11px; font-weight: 500; margin-bottom: 14px;
+    }
+
+    /* 标题 */
+    .article-h1 {
+      font-size: 26px; font-weight: 800; color: #111; line-height: 1.45;
+      letter-spacing: -.02em; margin-bottom: 18px;
+    }
+
+    /* 作者行 */
+    .author-row {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 28px;
+      padding-bottom: 20px; border-bottom: 1px solid #f0f0f0;
+    }
+    .author-avatar {
+      width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; font-weight: 600; color: #fff;
+    }
+    .author-name { font-size: 14px; font-weight: 600; color: #333; }
+    .author-meta { font-size: 12px; color: #bbb; margin-top: 1px; }
+
+    /* 正文 */
+    .article-body {
+      font-size: 16px; color: #333; line-height: 1.85; letter-spacing: .01em;
+      word-break: break-all; white-space: pre-wrap;
+    }
+
+    /* ===== 底部互动栏 ===== */
+    .engage-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 50; height: 64px;
+      background: rgba(255,255,255,.95); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid #f0f0f0; display: flex; align-items: center; justify-content: center;
+      gap: 0;
+    }
+    .engage-btn {
+      flex: 1; max-width: 140px; display: flex; flex-direction: column; align-items: center;
+      gap: 2px; padding: 8px 0; background: none; border: none; cursor: pointer;
+      transition: color .15s; color: #999;
+    }
+    .engage-btn:hover { color: #555; }
+    .engage-btn svg { width: 22px; height: 22px; }
+    .engage-btn .engage-label { font-size: 11px; font-weight: 500; }
+    .engage-btn.sparked { color: #d4543a; }
+    .engage-btn.sparked svg { filter: drop-shadow(0 0 4px rgba(212,84,58,.3)); }
+    .engage-divider { width: 1px; height: 24px; background: #eee; }
+
+    /* ===== 评论区 ===== */
+    .comment-section { margin-top: 36px; padding-top: 24px; border-top: 1px solid #f0f0f0; }
+    .comment-title { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 16px; }
+    .comment-input-wrap {
+      display: flex; gap: 8px; margin-bottom: 24px;
+    }
+    .comment-input {
+      flex: 1; padding: 10px 14px; background: #f5f5f5; border: 1px solid #eee; border-radius: 10px;
+      font-size: 13px; outline: none; transition: border-color .15s, background .15s;
+    }
+    .comment-input:focus { border-color: #ddd; background: #fff; }
+    .comment-send {
+      padding: 10px 16px; background: #1a1a1a; color: #fff; border: none; border-radius: 10px;
+      font-size: 13px; font-weight: 500; cursor: pointer; flex-shrink: 0; transition: opacity .15s;
+    }
+    .comment-send:hover { opacity: .85; }
+    .comment-send:disabled { opacity: .35; }
+
+    .comment-item {
+      display: flex; gap: 10px; padding: 14px 0; border-bottom: 1px solid #f8f8f8;
+    }
+    .comment-item:last-child { border-bottom: none; }
+    .comment-avatar {
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 600; color: #fff;
+    }
+    .comment-body { flex: 1; min-width: 0; }
+    .comment-author { font-size: 12px; font-weight: 600; }
+    .comment-text { font-size: 13px; color: #444; line-height: 1.6; margin-top: 3px; white-space: pre-wrap; word-break: break-all; }
+    .comment-time { font-size: 11px; color: #ccc; margin-top: 4px; }
+    .comment-empty { text-align: center; padding: 28px 0; font-size: 13px; color: #ccc; }
+
+    /* ===== 分享 toast ===== */
+    .share-toast {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%) translateY(-8px);
+      padding: 8px 18px; background: #1a1a1a; color: #fff; border-radius: 8px;
+      font-size: 13px; z-index: 200; opacity: 0; pointer-events: none;
+      transition: all .25s cubic-bezier(.22,1,.36,1);
+    }
+    .share-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ===== loading ===== */
+    .loading-screen {
+      position: fixed; inset: 0; z-index: 300; background: #fafafa;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .loading-spinner {
+      width: 24px; height: 24px; border: 2px solid #eee; border-top-color: #999;
+      border-radius: 50%; animation: spin .6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 404 */
+    .not-found {
+      text-align: center; padding: 120px 20px;
+    }
+    .not-found h1 { font-size: 48px; font-weight: 800; color: #eee; }
+    .not-found p { color: #bbb; font-size: 14px; margin-top: 8px; }
+
+    .article-del-btn {
+      padding: 9px 16px; font-size: 13px; border-radius: 8px;
+      border: 1px solid #f0c4c4; background: #fff; color: #d9534f; cursor: pointer;
+    }
+    @media(max-width:640px) {
+      .article-h1 { font-size: 22px; }
+      .article-body { font-size: 15px; }
+      .article-wrap { padding: 64px 16px 130px; }
+      .article-del-btn { padding: 11px 18px; font-size: 14px; width: 100%; }
+    }
+  </style>
+  <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body>
+
+  <!-- loading -->
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loading-spinner"></div>
+  </div>
+
+  <!-- 顶部栏 -->
+  <div class="topbar" id="topbar">
+    <div class="topbar-back" onclick="history.back()">
+      <svg width="18" height="18" fill="none" stroke="#333" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+    </div>
+    <div class="topbar-title" id="topbarTitle"></div>
+    <button class="topbar-share" id="topbarShare" onclick="shareArticle()">分享</button>
+  </div>
+
+  <!-- 文章 -->
+  <div class="article-wrap" id="articleWrap"></div>
+
+  <!-- 底部互动栏 -->
+  <div class="engage-bar" id="engageBar" style="display:none;">
+    <button class="engage-btn" id="btnSpark" onclick="doSpark()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z"/></svg>
+      <span class="engage-label" id="sparkCount">0</span>
+    </button>
+    <div class="engage-divider"></div>
+    <button class="engage-btn" id="btnComment" onclick="scrollToComments()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+      <span class="engage-label" id="commentCount">0</span>
+    </button>
+    <div class="engage-divider"></div>
+    <button class="engage-btn" id="btnShare" onclick="shareArticle()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+      <span class="engage-label">分享</span>
+    </button>
+  </div>
+
+  <!-- toast -->
+  <div class="share-toast" id="shareToast">链接已复制</div>
+
+  <script src="/js/auth.js"></script>
+  <script src="/js/site.js"></script>
+<script src="/js/api-base.v2.js"></script>
+<script src="/js/static-preview.v2.js"></script>
+  <script>
+    /* ==================== 工具 ==================== */
+    function getUser() { try { return JSON.parse(sessionStorage.getItem('rui_user_object') || 'null'); } catch(e) { return null; } }
+    function escHtml(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+    function relTime(iso) {
+      if (!iso) return '';
+      var diff = Date.now() - new Date(iso).getTime();
+      if (diff < 60000) return '刚刚';
+      if (diff < 3600000) return Math.floor(diff/60000) + '分钟前';
+      if (diff < 86400000) return Math.floor(diff/3600000) + '小时前';
+      if (diff < 604800000) return Math.floor(diff/86400000) + '天前';
+      return iso.slice(0,10);
+    }
+    function avatarColor(name) {
+      var colors = ['#e11d48','#ea580c','#d97706','#16a34a','#2563eb','#db2777','#65a30d','#0891b2'];
+      var h = 0; var s = String(name || '');
+      for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+      return colors[h % colors.length];
+    }
+    function avatarText(name) { return name ? String(name).charAt(0).toUpperCase() : '?'; }
+
+    var BOARD_COLORS = {
+      '综合': { bg: '#f5f0fa', text: '#7c5aad' },
+      '技术': { bg: '#eef5fa', text: '#5a8ab5' },
+      '求助': { bg: '#faf5ee', text: '#b5935a' },
+      '闲聊': { bg: '#eefaf2', text: '#5ab57a' }
+    };
+
+    /* ==================== 状态 ==================== */
+    var postData = null;
+    var usersMap = {};
+    var currentSlug = '';
+
+    /* ==================== 加载文章 ==================== */
+    async function loadArticle() {
+      // 从 URL 路径提取 slug: /p/{slug}
+      var match = location.pathname.match(/\/p\/([a-z0-9]+)/);
+      if (!match) { show404(); return; }
+      currentSlug = match[1];
+
+      try {
+        var res = await fetch('/api/forum/by-slug?slug=' + encodeURIComponent(currentSlug));
+        var data = await res.json();
+        if (!data.success || !data.post) { show404(); return; }
+        postData = data.post;
+        usersMap = {};
+        (data.usersMap || []).forEach(function(u) { usersMap[u.username] = u; });
+        renderArticle();
+        document.getElementById('engageBar').style.display = '';
+      } catch(e) { show404(); return; }
+
+      document.getElementById('loadingScreen').style.display = 'none';
+    }
+
+    function show404() {
+      document.getElementById('loadingScreen').style.display = 'none';
+      document.getElementById('articleWrap').innerHTML = '<div class="not-found"><h1>404</h1><p>文章不存在或已被删除</p></div>';
+    }
+
+    /* ==================== 渲染 ==================== */
+    function canDeletePost(p) {
+      var u = getUser();
+      if (!u) return false;
+      return u.role === 'admin' || p.author === u.username;
+    }
+    async function deleteCurrentPost() {
+      if (!postData) return;
+      if (!confirm('确认删除《' + postData.title + '》及其所有回复？此操作不可恢复！')) return;
+      var u = getUser();
+      if (!u) { if (typeof openModal === 'function') openModal('loginModal'); return; }
+      var res = await fetch('/api/forum/delete', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ username: u.username, postId: postData.id }) });
+      var data = await res.json().catch(function(){ return { success:false, error:'响应解析失败' }; });
+      if (data.success) { location.href = '/ruiflow.html'; }
+      else { alert(data.error || '删除失败'); }
+    }
+    function renderArticle() {
+      var p = postData;
+      var info = usersMap[p.author] || { role: 'member', level: 1 };
+      var bc = BOARD_COLORS[p.board] || { bg: '#f5f5f5', text: '#999' };
+      var liked = p.likes && getUser() && p.likes.indexOf(getUser().username) !== -1;
+      var replyCount = (p.replies || []).length;
+
+      document.getElementById('topbarTitle').textContent = p.title;
+      document.title = p.title + ' - Instand';
+      document.getElementById('sparkCount').textContent = (p.likes || []).length;
+      document.getElementById('commentCount').textContent = replyCount;
+
+      var sparkBtn = document.getElementById('btnSpark');
+      sparkBtn.classList.toggle('sparked', !!liked);
+
+      var commentsHtml = (p.replies && p.replies.length) ? p.replies.map(function(r) {
+        var ri = usersMap[r.author] || { role: 'member', level: 1 };
+        return '<div class="comment-item">'
+          + '<div class="comment-avatar" style="background:' + avatarColor(r.author) + '">' + avatarText(r.author) + '</div>'
+          + '<div class="comment-body">'
+          + '<div class="comment-author" style="color:' + ((typeof LEVEL_META !== 'undefined' && LEVEL_META[ri.role]) ? LEVEL_META[ri.role].color : '#666') + '">' + escHtml(ri.nickname || r.author) + '</div>'
+          + '<div class="comment-text">' + escHtml(r.text) + '</div>'
+          + '<div class="comment-time">' + relTime(r.time) + '</div>'
+          + '</div></div>';
+      }).join('') : '<div class="comment-empty">暂无评论，成为第一个发声的人</div>';
+
+      document.getElementById('articleWrap').innerHTML =
+        '<div class="board-tag" style="background:' + bc.bg + ';color:' + bc.text + ';">' + escHtml(p.board) + '</div>'
+        + '<h1 class="article-h1">' + escHtml(p.title) + '</h1>'
+        + '<div class="author-row">'
+        + '<div class="author-avatar" style="background:' + avatarColor(p.author) + '">' + avatarText(p.author) + '</div>'
+        + '<div>'
+        + '<div class="author-name" style="color:' + ((typeof LEVEL_META !== 'undefined' && LEVEL_META[info.role]) ? LEVEL_META[info.role].color : '#333') + '">' + escHtml(info.nickname || p.author) + '</div>'
+        + '<div class="author-meta">' + relTime(p.createdAt) + ' 发布</div>'
+        + '</div></div>'
+        + '<div class="article-body">' + escHtml(p.content) + '</div>'
+        + (canDeletePost(p) ? '<div style="margin-top:16px"><button onclick="deleteCurrentPost()" class="article-del-btn">删除这篇帖子</button></div>' : '')
+        + '<div class="comment-section" id="commentSection">'
+        + '<div class="comment-title">讨论 (' + replyCount + ')</div>'
+        + '<div class="comment-input-wrap">'
+        + '<input class="comment-input" id="commentInput" type="text" maxlength="500" placeholder="写下你的想法..." onkeydown="if(event.key===\'Enter\')sendComment()" />'
+        + '<button class="comment-send" id="commentSend" onclick="sendComment()">发送</button>'
+        + '</div>'
+        + '<div id="commentList">' + commentsHtml + '</div>'
+        + '</div>';
+    }
+
+    /* ==================== 火花 ==================== */
+    async function doSpark() {
+      var u = getUser();
+      if (!u) { openModal('loginModal'); return; }
+      await fetch('/api/forum/like', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: u.username, postId: postData.id })
+      });
+      // 重新加载
+      var res = await fetch('/api/forum/by-slug?slug=' + encodeURIComponent(currentSlug));
+      var data = await res.json();
+      if (data.success && data.post) { postData = data.post; usersMap = {}; (data.usersMap||[]).forEach(function(u){usersMap[u.username]=u;}); renderArticle(); }
+    }
+
+    /* ==================== 评论 ==================== */
+    async function sendComment() {
+      var u = getUser();
+      if (!u) { openModal('loginModal'); return; }
+      var input = document.getElementById('commentInput');
+      var text = input.value.trim();
+      if (!text) return;
+      var btn = document.getElementById('commentSend');
+      btn.disabled = true;
+      var res = await fetch('/api/forum/reply', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: u.username, postId: postData.id, text: text })
+      });
+      var data = await res.json();
+      btn.disabled = false;
+      if (data.success) {
+        input.value = '';
+        // 重新加载
+        var res2 = await fetch('/api/forum/by-slug?slug=' + encodeURIComponent(currentSlug));
+        var data2 = await res2.json();
+        if (data2.success && data2.post) { postData = data2.post; usersMap = {}; (data2.usersMap||[]).forEach(function(u){usersMap[u.username]=u;}); renderArticle(); scrollToComments(); }
+      }
+    }
+
+    function scrollToComments() {
+      var el = document.getElementById('commentSection');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    /* ==================== 分享 ==================== */
+    function shareArticle() {
+      var url = location.origin + '/p/' + currentSlug;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(function() { showToast('链接已复制'); });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = url; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+        document.body.removeChild(ta); showToast('链接已复制');
+      }
+    }
+    function showToast(msg) {
+      var el = document.getElementById('shareToast');
+      el.textContent = msg; el.classList.add('show');
+      setTimeout(function() { el.classList.remove('show'); }, 1800);
+    }
+
+    /* ==================== 顶部栏滚动隐藏 ==================== */
+    var lastScroll = 0;
+    window.addEventListener('scroll', function() {
+      var topbar = document.getElementById('topbar');
+      var y = window.scrollY;
+      if (y > 120 && y > lastScroll) topbar.classList.add('hide');
+      else topbar.classList.remove('hide');
+      lastScroll = y;
+    });
+
+    /* ==================== init ==================== */
+    loadArticle();
+  </script>
+  <footer class="w-full px-6 py-4">
+    <div class="max-w-6xl mx-auto flex items-center justify-center text-xs text-gray-400">
+      <span>© 2026 Instand</span>
+    </div>
+  </footer>
+</body>
+</html>

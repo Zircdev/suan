@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Instand AI - Instand</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="css/motion.css">
+<link rel="stylesheet" href="css/ceramic.css">
+<script src="js/motion.js" defer></script>
+<script src="js/ceramic.js" defer></script>
+
+
+  <script>
+    tailwind.config = {
+      theme: { extend: { colors: { primary: '#111827' } } }
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    * { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Noto Sans CJK SC', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+    @keyframes typingDot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-4px); opacity: 1; } }
+    .typing-dot { animation: typingDot 1.2s infinite; display: inline-block; }
+    .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeInUp 0.3s ease-out; }
+    .glow-focus { position: relative; }
+    .glow-focus::before {
+      content: ''; position: absolute; inset: -1px; border-radius: 1rem; padding: 1px;
+      background: conic-gradient(from 0deg, #ff5f1f, #ffbd00, #1ea03c, #1e90ff, #8a2be2, #ff5f1f);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor; mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask-composite: exclude; opacity: 0; transition: opacity 0.3s ease; pointer-events: none; z-index: 0;
+    }
+    .glow-focus:focus-within::before { opacity: 1; animation: glowSpin 3s linear infinite; }
+    @keyframes glowSpin { to { transform: rotate(360deg); } }
+    .msg-content { white-space: pre-wrap; word-break: break-word; line-height: 1.7; }
+    .msg-content p { margin: 0.5em 0; }
+    .msg-content h1, .msg-content h2, .msg-content h3 { font-weight: 600; margin: 0.8em 0 0.4em; }
+    .msg-content h1 { font-size: 1.4em; } .msg-content h2 { font-size: 1.25em; } .msg-content h3 { font-size: 1.1em; }
+    .msg-content ul, .msg-content ol { padding-left: 1.5em; margin: 0.4em 0; }
+    .msg-content li { margin: 0.2em 0; }
+    .msg-content code { background: #f3f4f6; padding: 2px 6px; border-radius: 6px; font-size: 0.9em; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .msg-content pre { background: #1f2937; color: #f9fafb; padding: 14px; border-radius: 12px; overflow-x: auto; margin: 0.8em 0; }
+    .msg-content pre code { background: transparent; color: inherit; padding: 0; }
+    .msg-content blockquote { border-left: 3px solid #d1d5db; padding-left: 12px; color: #6b7280; margin: 0.6em 0; }
+    .msg-content a { color: #2563eb; text-decoration: underline; }
+    .msg-content table { border-collapse: collapse; margin: 0.8em 0; width: 100%; }
+    .msg-content th, .msg-content td { border: 1px solid #e5e7eb; padding: 6px 10px; text-align: left; }
+    .msg-content th { background: #f9fafb; font-weight: 600; }
+    .msg-content hr { border: none; border-top: 1px solid #e5e7eb; margin: 1em 0; }
+    .thinking-block { background: #fafafa; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; font-size: 13px; color: #6b7280; overflow: hidden; }
+    .thinking-block summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; font-weight: 500; color: #374151; user-select: none; }
+    .thinking-block summary::-webkit-details-marker { display: none; }
+    .thinking-block summary::before { content: ''; width: 6px; height: 6px; background: #9ca3af; border-radius: 50%; transition: transform 0.2s; }
+    .thinking-block[open] summary::before { transform: rotate(90deg); }
+    .thinking-block .thinking-body { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #e5e7eb; white-space: pre-wrap; line-height: 1.6; }
+    .streaming-cursor::after { content: '▋'; display: inline-block; margin-left: 1px; animation: blink 0.8s step-end infinite; color: #111827; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .feature-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-size: 12px; border-radius: 8px; transition: all 0.15s; color: #6b7280; background: transparent; border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
+    .feature-btn:hover { background: #f3f4f6; color: #111827; }
+    .feature-btn.active { background: #111827; color: #fff; border-color: #111827; }
+    .mode-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-size: 12px; border-radius: 8px; transition: all 0.15s; cursor: pointer; white-space: nowrap; color: #6b7280; background: transparent; border: 1px solid transparent; }
+    .mode-chip:hover { background: #f3f4f6; color: #111827; }
+    .mode-chip.active { background: #111827; color: #fff; border-color: #111827; }
+    .logo-mark { width: 28px; height: 28px; border-radius: 8px; background: #111827; display: flex; align-items: center; justify-content: center; color: #fff; }
+    .ai-avatar { width: 32px; height: 32px; border-radius: 50%; background: #111827; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; }
+  </style>
+</head>
+<body class="h-screen bg-white text-gray-900 overflow-hidden flex flex-col">
+
+  <div id="navContainer" class="flex-shrink-0"></div>
+
+  <div id="app" class="flex flex-1 min-h-0">
+
+    <aside class="w-64 bg-gray-50 border-r border-gray-200 flex flex-col flex-shrink-0">
+      <div class="p-4 border-b border-gray-100">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="logo-mark">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          </div>
+          <span class="font-semibold text-gray-900">Instand AI</span>
+        </div>
+        <button id="newChatBtn" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-medium rounded-xl transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          开启新对话
+        </button>
+      </div>
+      <div class="flex-1 overflow-y-auto px-2 py-3" id="historyList"></div>
+      <div class="p-3 border-t border-gray-100">
+        <div id="sidebarUser" class="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors">
+          <div id="sidebarAvatar" class="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-medium" style="background:#9ca3af">?</div>
+          <div class="flex-1 min-w-0">
+            <div id="sidebarName" class="text-sm font-medium text-gray-900 truncate">未登录</div>
+            <div class="text-xs text-gray-500 truncate">点击查看</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col min-w-0 bg-white">
+      <header class="flex items-center justify-between px-6 py-3 border-b border-gray-200">
+        <div class="flex items-center gap-3 min-w-0">
+          <h1 id="convTitle" class="text-base font-semibold text-gray-900 truncate">新对话</h1>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="deleteConvBtn" class="hidden p-2 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-red-500 transition-colors" title="删除对话">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          </button>
+          <a href="/index.html" class="p-2 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-gray-700 transition-colors" title="返回首页">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          </a>
+        </div>
+      </header>
+
+      <div id="messagesArea" class="flex-1 overflow-y-auto">
+        <div id="welcomeScreen" class="h-full flex flex-col items-center justify-center px-6">
+          <div class="text-center max-w-xl w-full">
+            <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gray-900 text-white mb-6">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            </div>
+            <h2 class="text-4xl font-medium text-gray-900 mb-3">你好</h2>
+            <p class="text-gray-500 mb-8">我是 Instand AI，有什么可以帮你的吗？</p>
+            <div class="text-left mb-3"><p class="text-xs text-gray-400 font-medium px-1">对话</p></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-6">
+              <button class="suggestion-btn text-left px-4 py-3 bg-gray-50 hover:bg-gray-100 border border-gray-100 rounded-xl text-sm text-gray-700 transition-colors" data-prompt="帮我写一首关于春天的诗"><div class="font-medium">帮我写一首关于春天的诗</div><div class="text-xs text-gray-500 mt-0.5">文学创作</div></button>
+              <button class="suggestion-btn text-left px-4 py-3 bg-gray-50 hover:bg-gray-100 border border-gray-100 rounded-xl text-sm text-gray-700 transition-colors" data-prompt="用 Python 写一个快速排序算法"><div class="font-medium">用 Python 写一个快速排序算法</div><div class="text-xs text-gray-500 mt-0.5">编程助手</div></button>
+              <button class="suggestion-btn text-left px-4 py-3 bg-gray-50 hover:bg-gray-100 border border-gray-100 rounded-xl text-sm text-gray-700 transition-colors" data-prompt="总结一下量子计算的基本原理"><div class="font-medium">总结一下量子计算的基本原理</div><div class="text-xs text-gray-500 mt-0.5">知识问答</div></button>
+              <button class="suggestion-btn text-left px-4 py-3 bg-gray-50 hover:bg-gray-100 border border-gray-100 rounded-xl text-sm text-gray-700 transition-colors" data-prompt="帮我规划一份一周的健身计划"><div class="font-medium">帮我规划一份一周的健身计划</div><div class="text-xs text-gray-500 mt-0.5">生活助手</div></button>
+            </div>
+            <div class="text-left mb-3 mt-4"><p class="text-xs text-gray-400 font-medium px-1">图片 / 视频</p></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button class="suggestion-btn text-left px-4 py-3 bg-gray-50 hover:bg-gray-100 border border-gray-100 rounded-xl text-sm text-gray-700 transition-colors" data-mode="image" data-prompt="赛博朋克风格的未来城市夜景"><div class="font-medium">赛博朋克风格的未来城市夜景</div><div class="text-xs text-gray-500 mt-0.5">图片生成</div></button>
+              <button class="suggestion-btn text-left px-4 py-3 bg-gray-50 hover:bg-gray-100 border border-gray-100 rounded-xl text-sm text-gray-700 transition-colors" data-mode="video" data-prompt="海浪轻轻拍打着金色沙滩"><div class="font-medium">海浪轻轻拍打着金色沙滩</div><div class="text-xs text-gray-500 mt-0.5">视频生成</div></button>
+            </div>
+          </div>
+        </div>
+        <div id="messagesContainer" class="max-w-3xl mx-auto px-6 py-6 space-y-6 hidden"></div>
+      </div>
+
+      <div class="border-t border-gray-200 bg-white">
+        <div class="max-w-3xl mx-auto px-4 py-3">
+          <div class="flex items-center gap-1 flex-wrap mb-2">
+            <div class="flex items-center gap-0.5">
+              <button class="mode-chip" data-mode="chat"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg><span>对话</span></button>
+              <button class="mode-chip" data-mode="image"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg><span>图片</span></button>
+              <button class="mode-chip" data-mode="video"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg><span>视频</span></button>
+            </div>
+            <div class="w-px h-4 bg-gray-200 mx-1"></div>
+            <button id="deepThinkBtn" class="feature-btn" title="深度思考"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg><span>思考</span></button>
+            <button id="webSearchBtn" class="feature-btn" title="联网搜索"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg><span>搜索</span></button>
+          </div>
+          <div class="relative glow-focus">
+            <div class="relative bg-gray-50 border border-gray-200 rounded-2xl focus-within:border-gray-300 focus-within:bg-white transition-all duration-300">
+              <textarea id="chatInput" placeholder="输入消息，Enter 发送，Shift+Enter 换行..." class="w-full bg-transparent px-4 py-3 text-sm text-gray-900 placeholder-gray-400 outline-none resize-none min-h-[56px] max-h-[240px] rounded-2xl leading-relaxed"></textarea>
+              <div class="flex items-center justify-between px-3 pb-2">
+                <div class="flex items-center gap-1">
+                  <button class="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors" title="附件"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg></button>
+                  <button class="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors" title="语音"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg></button>
+                </div>
+                <button id="sendBtn" class="w-8 h-8 flex items-center justify-center bg-gray-900 text-white rounded-full hover:bg-gray-800 disabled:opacity-40 transition-colors flex-shrink-0" title="发送"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m0 0l-6-6m6 6l-6 6"/></svg></button>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mt-2 px-1">
+            <div class="flex items-center gap-2 text-xs text-gray-400">
+              <span class="inline-flex items-center gap-1"><span class="inline-block w-1.5 h-1.5 rounded-full bg-green-500"></span><span>AI 服务在线</span></span>
+              <span class="text-gray-300">·</span>
+              <span>内容由 AI 生成，仅供参考</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/auth.js"></script>
+  <script src="/js/site.js"></script>
+  <script>if (typeof renderNav === 'function') renderNav();</script>
+
+  <script>
+  // ==================== Instand AI 核心逻辑 ====================
+  const AI_ENDPOINTS = {
+    chat: '/api/ai/chat',
+    chatStream: '/api/ai/chat/stream',
+    image: '/api/ai/image',
+    video: '/api/ai/video'
+  };
+
+  let currentMode = 'chat';
+  let deepThink = false;
+  let webSearch = false;
+  let isSending = false;
+
+  function getConversations() { try { return JSON.parse(localStorage.getItem('ai_conversations') || '[]'); } catch { return []; } }
+  function saveConversations(list) { localStorage.setItem('ai_conversations', JSON.stringify(list)); }
+  function getCurrentConvId() { return localStorage.getItem('current_conv_id') || null; }
+  function setCurrentConvId(id) { localStorage.setItem('current_conv_id', id || ''); }
+  function getConv(id) { return getConversations().find(c => c.id === id) || null; }
+  function saveConv(conv) {
+    const list = getConversations();
+    const idx = list.findIndex(c => c.id === conv.id);
+    if (idx >= 0) list[idx] = conv; else list.unshift(conv);
+    saveConversations(list);
+  }
+  function deleteConv(id) {
+    const list = getConversations().filter(c => c.id !== id);
+    saveConversations(list);
+    if (getCurrentConvId() === id) {
+      if (list.length > 0) { setCurrentConvId(list[0].id); loadConversation(list[0].id); }
+      else { setCurrentConvId(null); showWelcomeScreen(); }
+    }
+    renderHistory();
+  }
+  function createNewConversation(mode) {
+    const conv = { id: 'conv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8), title: '新对话', mode: mode || 'chat', messages: [], createdAt: Date.now() };
+    const list = getConversations(); list.unshift(conv); saveConversations(list); setCurrentConvId(conv.id); return conv;
+  }
+  function getCurrentConv() { const id = getCurrentConvId(); return id ? getConv(id) : null; }
+
+  function getDateGroup(ts) {
+    const d = new Date(ts); const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const day = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const diff = (today - day) / 86400000;
+    if (diff === 0) return '今天';
+    if (diff === 1) return '昨天';
+    if (diff < 7) return Math.floor(diff) + ' 天前';
+    return d.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' });
+  }
+
+  function renderHistory() {
+    const list = getConversations();
+    const container = document.getElementById('historyList');
+    if (!list.length) { container.innerHTML = '<div class="text-center text-xs text-gray-400 py-8">暂无历史对话</div>'; return; }
+    const grouped = {};
+    list.forEach(c => { const g = getDateGroup(c.createdAt); if (!grouped[g]) grouped[g] = []; grouped[g].push(c); });
+    const currentId = getCurrentConvId();
+    let html = '';
+    Object.keys(grouped).forEach(group => {
+      html += '<div class="text-xs text-gray-400 font-medium px-3 py-2 uppercase tracking-wider">' + group + '</div>';
+      grouped[group].forEach(c => {
+        const active = c.id === currentId;
+        html += '<div class="history-item group relative flex items-center gap-2 px-3 py-2.5 rounded-lg cursor-pointer mb-1 transition-colors ' + (active ? 'bg-gray-900 text-white' : 'hover:bg-gray-100 text-gray-700') + '" data-id="' + c.id + '">' +
+          '<svg class="w-4 h-4 flex-shrink-0 ' + (active ? 'text-white' : 'text-gray-400') + '" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>' +
+          '<span class="flex-1 text-sm truncate">' + escHtml(c.title) + '</span>' +
+          '<button class="delete-history-btn hidden p-0.5 rounded hover:bg-red-100 text-gray-400 hover:text-red-500 transition-colors" data-id="' + c.id + '" title="删除"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>' +
+          '</div>';
+      });
+    });
+    container.innerHTML = html;
+    container.querySelectorAll('.history-item').forEach(item => {
+      item.addEventListener('click', function(e) { if (e.target.closest('.delete-history-btn')) return; loadConversation(this.dataset.id); });
+      const delBtn = item.querySelector('.delete-history-btn');
+      if (delBtn) delBtn.addEventListener('click', function(e) { e.stopPropagation(); if (confirm('确定要删除这个对话吗？')) deleteConv(this.dataset.id); });
+      item.addEventListener('mouseenter', () => delBtn.classList.remove('hidden'));
+      item.addEventListener('mouseleave', () => delBtn.classList.add('hidden'));
+    });
+  }
+
+  const MODE_PLACEHOLDERS = {
+    chat: '输入消息，Enter 发送，Shift+Enter 换行...',
+    image: '描述你想生成的图片...',
+    video: '描述你想生成的视频...'
+  };
+
+  function setMode(mode) {
+    currentMode = mode;
+    document.getElementById('chatInput').placeholder = MODE_PLACEHOLDERS[mode];
+    document.querySelectorAll('.mode-chip').forEach(chip => chip.classList.toggle('active', chip.dataset.mode === mode));
+  }
+
+  function showWelcomeScreen() {
+    document.getElementById('welcomeScreen').classList.remove('hidden');
+    const c = document.getElementById('messagesContainer'); c.classList.add('hidden'); c.innerHTML = '';
+    document.getElementById('convTitle').textContent = '新对话';
+    document.getElementById('deleteConvBtn').classList.add('hidden');
+  }
+
+  function loadConversation(id) {
+    const conv = getConv(id); if (!conv) return;
+    setCurrentConvId(id); currentMode = conv.mode || 'chat'; setMode(currentMode);
+    document.getElementById('convTitle').textContent = conv.title || '新对话';
+    document.getElementById('deleteConvBtn').classList.remove('hidden'); renderHistory();
+    const container = document.getElementById('messagesContainer'); container.innerHTML = '';
+    if (conv.messages.length === 0) { showWelcomeScreen(); return; }
+    document.getElementById('welcomeScreen').classList.add('hidden'); container.classList.remove('hidden');
+    conv.messages.forEach(m => renderMessage(m, false));
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function renderMarkdown(text) {
+    if (typeof marked === 'undefined') return escHtml(text);
+    try { marked.setOptions({ breaks: true, gfm: true }); return marked.parse(text); } catch { return escHtml(text); }
+  }
+  function renderThinkingBlock(thinking) {
+    if (!thinking) return '';
+    return '<details class="thinking-block" open><summary>思考过程</summary><div class="thinking-body">' + escHtml(thinking) + '</div></details>';
+  }
+
+  function renderMessage(msg, animate) {
+    const container = document.getElementById('messagesContainer');
+    const div = document.createElement('div'); div.className = 'fade-in';
+    if (msg.role === 'user') {
+      const user = getCurrentUser(); const name = user ? (user.nickname || user.username) : '你';
+      const color = user ? avatarColor(user.username || 'user') : '#6b7280';
+      div.innerHTML = '<div class="flex justify-end"><div class="flex items-start gap-3 max-w-[80%] flex-row-reverse">' +
+        '<div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-medium flex-shrink-0" style="background:' + color + '">' + avatarText(name) + '</div>' +
+        '<div class="flex flex-col items-end"><div class="text-xs text-gray-400 mb-1">' + escHtml(name) + '</div>' +
+        '<div class="bg-gray-900 text-white px-4 py-3 rounded-2xl rounded-tr-md text-sm msg-content"></div></div></div></div>';
+      div.querySelector('.msg-content').textContent = msg.content;
+    } else {
+      const thinkingHtml = msg.thinking ? renderThinkingBlock(msg.thinking) : '';
+      div.innerHTML = '<div class="flex justify-start"><div class="flex items-start gap-3 max-w-[85%]">' +
+        '<div class="ai-avatar"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>' +
+        '<div class="flex-1 min-w-0"><div class="text-xs text-gray-400 mb-1">AI 助手</div>' +
+        '<div class="bg-white border border-gray-200 px-4 py-3 rounded-2xl rounded-tl-md text-sm msg-content shadow-sm">' + thinkingHtml + '</div>' +
+        '<div class="flex items-center gap-1 mt-1 opacity-0 message-actions transition-opacity">' +
+        '<button class="copy-btn p-1.5 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600" title="复制"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg></button>' +
+        '<button class="regenerate-btn p-1.5 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600" title="重新生成"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg></button>' +
+        '<button class="like-btn p-1.5 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600" title="喜欢"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"/></svg></button>' +
+        '<button class="dislike-btn p-1.5 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600" title="不喜欢"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a.498.498 0 01.485.06L17 4m-7 10v5a2 2 0 002 2h.095c.5 0 .905-.405.905-.905 0-.714.211-1.412.608-2.006L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5"/></svg></button>' +
+        '</div></div></div></div>';
+      const contentEl = div.querySelector('.msg-content');
+      contentEl.innerHTML = thinkingHtml + renderMarkdown(msg.content || '');
+      const actions = div.querySelector('.message-actions');
+      div.addEventListener('mouseenter', () => actions.classList.remove('opacity-0'));
+      div.addEventListener('mouseleave', () => actions.classList.add('opacity-0'));
+      div.querySelector('.copy-btn').addEventListener('click', function() {
+        navigator.clipboard.writeText(msg.content || '').then(() => {
+          const orig = this.innerHTML;
+          this.innerHTML = '<svg class="w-3.5 h-3.5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>';
+          setTimeout(() => this.innerHTML = orig, 1500);
+        });
+      });
+      div.querySelector('.regenerate-btn').addEventListener('click', regenerateLast);
+      div.querySelector('.like-btn').addEventListener('click', function() { this.classList.toggle('text-gray-900'); this.classList.toggle('bg-gray-100'); });
+    }
+    if (animate) {
+      div.style.opacity = '0'; div.style.transform = 'translateY(8px)';
+      div.style.transition = 'opacity 0.3s, transform 0.3s';
+      container.appendChild(div);
+      requestAnimationFrame(() => { div.style.opacity = '1'; div.style.transform = 'translateY(0)'; });
+    } else container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+    return div;
+  }
+
+  function renderImageMessage(msg, animate) {
+    const container = document.getElementById('messagesContainer');
+    const div = document.createElement('div'); div.className = 'fade-in';
+    div.innerHTML = '<div class="flex justify-start"><div class="flex items-start gap-3 max-w-[90%]">' +
+      '<div class="ai-avatar"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></div>' +
+      '<div class="flex-1 min-w-0"><div class="text-xs text-gray-400 mb-1">AI 生成的图片</div>' +
+      '<div class="bg-white border border-gray-200 rounded-2xl rounded-tl-md overflow-hidden shadow-sm inline-block max-w-full"></div></div></div></div>';
+    const card = div.querySelector('.bg-white');
+    const img = document.createElement('img'); img.src = msg.result; img.alt = msg.content || 'AI 生成的图片';
+    img.className = 'max-w-full max-h-[500px] object-contain block'; img.style.background = '#f3f4f6';
+    card.appendChild(img);
+    if (animate) { div.style.opacity = '0'; div.style.transform = 'translateY(8px)'; div.style.transition = 'opacity 0.3s, transform 0.3s'; container.appendChild(div); requestAnimationFrame(() => { div.style.opacity = '1'; div.style.transform = 'translateY(0)'; }); }
+    else container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+    return div;
+  }
+
+  function renderVideoMessage(msg, animate) {
+    const container = document.getElementById('messagesContainer');
+    const div = document.createElement('div'); div.className = 'fade-in';
+    div.innerHTML = '<div class="flex justify-start"><div class="flex items-start gap-3 max-w-[90%]">' +
+      '<div class="ai-avatar"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg></div>' +
+      '<div class="flex-1 min-w-0"><div class="text-xs text-gray-400 mb-1">AI 生成的视频</div>' +
+      '<div class="bg-white border border-gray-200 rounded-2xl rounded-tl-md overflow-hidden shadow-sm inline-block max-w-full"><video controls class="max-w-full max-h-[500px] bg-black"></video></div></div></div></div>';
+    div.querySelector('video').src = msg.result;
+    if (animate) { div.style.opacity = '0'; div.style.transform = 'translateY(8px)'; div.style.transition = 'opacity 0.3s, transform 0.3s'; container.appendChild(div); requestAnimationFrame(() => { div.style.opacity = '1'; div.style.transform = 'translateY(0)'; }); }
+    else container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+    return div;
+  }
+
+  function showThinkingIndicator(text) {
+    const container = document.getElementById('messagesContainer');
+    const div = document.createElement('div'); div.className = 'fade-in'; div.id = 'thinkingIndicator';
+    div.innerHTML = '<div class="flex justify-start"><div class="flex items-start gap-3">' +
+      '<div class="ai-avatar"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>' +
+      '<div class="bg-white border border-gray-200 px-4 py-3 rounded-2xl rounded-tl-md text-sm shadow-sm flex items-center gap-2">' +
+      '<span class="text-gray-500">' + (text || '思考中') + '</span>' +
+      '<span class="typing-dot w-1.5 h-1.5 bg-gray-400 rounded-full"></span>' +
+      '<span class="typing-dot w-1.5 h-1.5 bg-gray-400 rounded-full"></span>' +
+      '<span class="typing-dot w-1.5 h-1.5 bg-gray-400 rounded-full"></span></div></div></div>';
+    container.appendChild(div); container.scrollTop = container.scrollHeight; return div;
+  }
+  function removeThinkingIndicator() { const el = document.getElementById('thinkingIndicator'); if (el) el.remove(); }
+
+  async function callChatStream(conversation, onChunk, onThinking) {
+    const messages = conversation.messages.map(m => ({ role: m.role, content: m.content }));
+    const params = { messages, temperature: 0.7, stream: true };
+    if (deepThink) params.deep_thinking = true;
+    if (webSearch) params.enable_search = true;
+    const res = await fetch(AI_ENDPOINTS.chatStream, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' }, body: JSON.stringify(params)
+    });
+    if (!res.ok) { const errText = await res.text(); throw new Error('AI 请求失败: ' + errText); }
+    if (!res.body) throw new Error('流式不支持');
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '', fullContent = '', fullThinking = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n'); buffer = lines.pop();
+      for (const line of lines) {
+        const trimmed = line.trim(); if (!trimmed || !trimmed.startsWith('data:')) continue;
+        const dataStr = trimmed.slice(5).trim();
+        if (dataStr === '[DONE]') break;
+        try {
+          const data = JSON.parse(dataStr);
+          const choices = data.choices; if (!choices || !choices.length) continue;
+          const delta = choices[0].delta || {};
+          if (delta.reasoning_content) { fullThinking += delta.reasoning_content; if (onThinking) onThinking(fullThinking); }
+          else if (delta.content) { fullContent += delta.content; if (onChunk) onChunk(fullContent); }
+        } catch {}
+      }
+    }
+    return { content: fullContent, thinking: fullThinking };
+  }
+
+  async function callImageAPI(prompt) {
+    const res = await fetch(AI_ENDPOINTS.image, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, size: '1024x1024' }) });
+    if (!res.ok) { const errText = await res.text(); throw new Error('图片生成失败: ' + errText); }
+    const data = await res.json(); if (data.error) throw new Error(data.error);
+    let url = '';
+    if (data.data && data.data[0]) url = data.data[0].url || data.data[0].image_url || data.data[0].b64_json || '';
+    if (!url && data.image_url) url = data.image_url;
+    if (!url && data.b64_image) url = 'data:image/png;base64,' + data.b64_image;
+    if (!url) throw new Error('未能获取图片结果');
+    return url;
+  }
+
+  async function callVideoAPI(prompt) {
+    const submitRes = await fetch(AI_ENDPOINTS.video, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }) });
+    if (!submitRes.ok) { const errText = await submitRes.text(); throw new Error('视频提交失败: ' + errText); }
+    const submitData = await submitRes.json(); if (submitData.error) throw new Error(submitData.error);
+    const taskId = submitData.id || submitData.task_id; if (!taskId) throw new Error('未能获取视频任务 ID');
+    return pollVideoResult(taskId);
+  }
+
+  async function pollVideoResult(taskId) {
+    for (let i = 0; i < 120; i++) {
+      await new Promise(r => setTimeout(r, 3000));
+      const res = await fetch('/api/ai/video/' + encodeURIComponent(taskId)); if (!res.ok) continue;
+      const data = await res.json();
+      if (data.error) { const t = data.data || data; const s = t.task_status || t.status || ''; if (s === 'failed' || s === 'error') throw new Error('视频生成失败：' + (t.status_msg || t.message || '未知错误')); throw new Error(data.error); }
+      const task = data.data || data; const status = task.task_status || task.status || '';
+      if (status === 'success' || status === 'completed') {
+        let videoUrl = '';
+        if (task.video_url) videoUrl = task.video_url;
+        else if (task.data && task.data[0]) videoUrl = task.data[0].video_url || task.data[0].url || task.data[0].content || '';
+        else if (task.url) videoUrl = task.url;
+        else if (task.content) videoUrl = task.content;
+        else if (data.data && data.data[0]) videoUrl = data.data[0].video_url || data.data[0].url || data.data[0].content || '';
+        if (videoUrl) return videoUrl;
+        throw new Error('视频生成成功但未能获取 URL');
+      } else if (status === 'failed' || status === 'error') throw new Error('视频生成失败：' + (task.status_msg || task.message || '未知错误'));
+    }
+    throw new Error('视频生成超时，请稍后重试');
+  }
+
+  async function sendMessage() {
+    if (isSending) return;
+    const input = document.getElementById('chatInput'); const text = input.value.trim(); if (!text) return;
+    isSending = true; document.getElementById('sendBtn').disabled = true;
+    let conv = getCurrentConv();
+    if (!conv) { conv = createNewConversation(currentMode); setMode(currentMode); }
+    const userMsg = { role: 'user', content: text, type: currentMode, createdAt: Date.now() };
+    if (conv.messages.length === 0) { conv.title = text.slice(0, 20) + (text.length > 20 ? '...' : ''); document.getElementById('convTitle').textContent = conv.title; }
+    conv.messages.push(userMsg); saveConv(conv); renderHistory();
+    document.getElementById('welcomeScreen').classList.add('hidden');
+    const container = document.getElementById('messagesContainer'); container.classList.remove('hidden');
+    renderMessage(userMsg, true);
+    input.value = ''; input.style.height = 'auto';
+    if (currentMode === 'chat') await sendChatStream(conv, text);
+    else if (currentMode === 'image') await sendImage(conv, text);
+    else if (currentMode === 'video') await sendVideo(conv, text);
+  }
+
+  async function sendChatStream(conv, text) {
+    const thinkingEl = showThinkingIndicator('思考中');
+    try {
+      const aiMsg = { role: 'assistant', content: '', type: 'text', createdAt: Date.now(), thinking: '' };
+      conv.messages.push(aiMsg);
+      const msgDiv = renderMessage(aiMsg, true);
+      const contentEl = msgDiv.querySelector('.msg-content');
+      contentEl.classList.add('streaming-cursor');
+      removeThinkingIndicator();
+      let lastContent = '', lastThinking = '', thinkingBlock = null;
+      const container = document.getElementById('messagesContainer');
+      const result = await callChatStream(conv,
+        (fullContent) => { lastContent = fullContent; contentEl.innerHTML = renderMarkdown(fullContent); container.scrollTop = container.scrollHeight; },
+        (fullThinking) => {
+          lastThinking = fullThinking;
+          if (!thinkingBlock) {
+            thinkingBlock = document.createElement('details');
+            thinkingBlock.className = 'thinking-block'; thinkingBlock.open = true;
+            thinkingBlock.innerHTML = '<summary>思考过程</summary><div class="thinking-body"></div>';
+            contentEl.insertBefore(thinkingBlock, contentEl.firstChild);
+          }
+          thinkingBlock.querySelector('.thinking-body').textContent = fullThinking;
+        }
+      );
+      contentEl.classList.remove('streaming-cursor');
+      aiMsg.content = result.content || lastContent;
+      aiMsg.thinking = result.thinking || lastThinking;
+      contentEl.innerHTML = (aiMsg.thinking ? renderThinkingBlock(aiMsg.thinking) : '') + renderMarkdown(aiMsg.content);
+      saveConv(conv);
+    } catch (err) {
+      removeThinkingIndicator();
+      const errMsg = { role: 'assistant', content: '出错了：' + err.message, type: 'error', createdAt: Date.now() };
+      conv.messages.push(errMsg); saveConv(conv); renderMessage(errMsg, true);
+    } finally { isSending = false; document.getElementById('sendBtn').disabled = false; input.focus(); }
+  }
+
+  async function sendImage(conv, text) {
+    showThinkingIndicator('生成图片中');
+    try {
+      const imgUrl = await callImageAPI(text);
+      removeThinkingIndicator();
+      const imgMsg = { role: 'assistant', content: text, type: 'image', result: imgUrl, createdAt: Date.now() };
+      conv.messages.push(imgMsg); saveConv(conv); renderImageMessage(imgMsg, true);
+    } catch (err) {
+      removeThinkingIndicator();
+      const errMsg = { role: 'assistant', content: '出错了：' + err.message, type: 'error', createdAt: Date.now() };
+      conv.messages.push(errMsg); saveConv(conv); renderMessage(errMsg, true);
+    } finally { isSending = false; document.getElementById('sendBtn').disabled = false; input.focus(); }
+  }
+
+  async function sendVideo(conv, text) {
+    showThinkingIndicator('视频生成中，可能需要几分钟...');
+    try {
+      const videoUrl = await callVideoAPI(text);
+      removeThinkingIndicator();
+      const videoMsg = { role: 'assistant', content: text, type: 'video', result: videoUrl, createdAt: Date.now() };
+      conv.messages.push(videoMsg); saveConv(conv); renderVideoMessage(videoMsg, true);
+    } catch (err) {
+      removeThinkingIndicator();
+      const errMsg = { role: 'assistant', content: '出错了：' + err.message, type: 'error', createdAt: Date.now() };
+      conv.messages.push(errMsg); saveConv(conv); renderMessage(errMsg, true);
+    } finally { isSending = false; document.getElementById('sendBtn').disabled = false; input.focus(); }
+  }
+
+  function regenerateLast() {
+    const conv = getCurrentConv(); if (!conv || conv.messages.length === 0) return;
+    let lastUserIdx = -1;
+    for (let i = conv.messages.length - 1; i >= 0; i--) { if (conv.messages[i].role === 'user') { lastUserIdx = i; break; } }
+    if (lastUserIdx === -1) return;
+    conv.messages = conv.messages.slice(0, lastUserIdx); saveConv(conv);
+    const container = document.getElementById('messagesContainer'); container.innerHTML = '';
+    conv.messages.forEach(m => {
+      if (m.type === 'image') renderImageMessage(m, false);
+      else if (m.type === 'video') renderVideoMessage(m, false);
+      else renderMessage(m, false);
+    });
+    if (conv.messages[conv.messages.length - 1]) sendMessage();
+  }
+
+  function bindEvents() {
+    const input = document.getElementById('chatInput');
+    input.addEventListener('keydown', function(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+    input.addEventListener('input', function() { this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 240) + 'px'; });
+    document.getElementById('sendBtn').addEventListener('click', sendMessage);
+    document.getElementById('newChatBtn').addEventListener('click', function() {
+      createNewConversation(currentMode); document.getElementById('convTitle').textContent = '新对话';
+      document.getElementById('deleteConvBtn').classList.add('hidden'); showWelcomeScreen(); renderHistory(); input.focus();
+    });
+    document.getElementById('deleteConvBtn').addEventListener('click', function() {
+      const id = getCurrentConvId(); if (id && confirm('确定要删除这个对话吗？此操作不可恢复。')) deleteConv(id);
+    });
+    document.querySelectorAll('.mode-chip').forEach(chip => chip.addEventListener('click', function() { setMode(this.dataset.mode); }));
+    const deepBtn = document.getElementById('deepThinkBtn');
+    deepBtn.addEventListener('click', function() {
+      deepThink = !deepThink; this.classList.toggle('active', deepThink);
+    });
+    const webBtn = document.getElementById('webSearchBtn');
+    webBtn.addEventListener('click', function() {
+      webSearch = !webSearch; this.classList.toggle('active', webSearch);
+    });
+    document.querySelectorAll('.suggestion-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const mode = this.dataset.mode; const prompt = this.dataset.prompt;
+        if (mode) setMode(mode);
+        document.getElementById('chatInput').value = prompt; sendMessage();
+      });
+    });
+    document.getElementById('sidebarUser').addEventListener('click', function() {
+      const user = getCurrentUser();
+      if (!user) openModal('loginModal');
+      else window.location.href = '/profile.html';
+    });
+  }
+
+  function init() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const initQuery = urlParams.get('q'); const initMode = urlParams.get('mode');
+    const convs = getConversations(); const curId = getCurrentConvId();
+    if (initMode && ['chat', 'image', 'video'].includes(initMode)) setMode(initMode);
+    if (curId && getConv(curId)) loadConversation(curId);
+    else if (convs.length > 0) { setCurrentConvId(convs[0].id); loadConversation(convs[0].id); }
+    else { createNewConversation(initMode || 'chat'); showWelcomeScreen(); }
+    if (initQuery) {
+      const input = document.getElementById('chatInput'); input.value = initQuery;
+      window.history.replaceState({}, '', window.location.pathname);
+      setTimeout(() => sendMessage(), 300);
+    }
+    renderHistory(); bindEvents();
+    if (!initQuery) document.getElementById('chatInput').focus();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  </script>
+  <footer class="w-full px-6 py-4">
+    <div class="max-w-6xl mx-auto flex items-center justify-center text-xs text-gray-400">
+      <span>© 2026 Instand</span>
+    </div>
+  </footer>
+</body>
+</html>

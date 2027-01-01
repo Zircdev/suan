@@ -1,0 +1,82 @@
+[
+  {
+    "id": 1797041491089.7031,
+    "username": "Zircdev",
+    "delta": 10,
+    "reason": "每日签到",
+    "operator": "system",
+    "at": "2026-12-12T02:11:31.089Z"
+  },
+  {
+    "id": 1797041889736.0842,
+    "username": "Zircdev",
+    "delta": 3,
+    "reason": "轮盘抽奖",
+    "operator": "system",
+    "at": "2026-12-12T02:18:09.736Z"
+  },
+  {
+    "id": 1797042217497.5347,
+    "username": "Zircdev",
+    "delta": -1,
+    "reason": "转账给 11111",
+    "operator": "system",
+    "at": "2026-12-12T02:23:37.497Z"
+  },
+  {
+    "id": 1797042217498.2043,
+    "username": "11111",
+    "delta": 1,
+    "reason": "来自 Zircdev 的转账",
+    "operator": "system",
+    "at": "2026-12-12T02:23:37.498Z"
+  },
+  {
+    "id": 1797854369057.0508,
+    "username": "Zircdev",
+    "delta": 10,
+    "reason": "每日签到",
+    "operator": "system",
+    "at": "2026-12-21T11:59:29.057Z"
+  },
+  {
+    "id": 1797858807548.6467,
+    "username": "Zircdev",
+    "delta": 15,
+    "reason": "市场服务：曼巴代肘",
+    "operator": "Zircdev",
+    "at": "2026-12-21T13:13:27.548Z"
+  },
+  {
+    "id": 1797858807548.8848,
+    "username": "Zircdev",
+    "delta": -15,
+    "reason": "预约服务：曼巴代肘",
+    "operator": "system",
+    "at": "2026-12-21T13:13:27.548Z"
+  },
+  {
+    "id": 1797858809004.4539,
+    "username": "Zircdev",
+    "delta": 15,
+    "reason": "取消预约退款：曼巴代肘",
+    "operator": "system",
+    "at": "2026-12-21T13:13:29.004Z"
+  },
+  {
+    "id": 1797859531973.4167,
+    "username": "Zircdev",
+    "delta": -30,
+    "reason": "预约服务：至尊按摩",
+    "operator": "system",
+    "at": "2026-12-21T13:25:31.973Z"
+  },
+  {
+    "id": 1797939363782.9753,
+    "username": "Zircdev",
+    "delta": 10,
+    "reason": "每日签到",
+    "operator": "system",
+    "at": "2026-12-22T11:36:03.782Z"
+  }
+]

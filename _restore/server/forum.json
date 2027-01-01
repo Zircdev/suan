@@ -1,0 +1,39 @@
+[
+  {
+    "id": 1787381451409001,
+    "board": "综合",
+    "title": "1",
+    "content": "1",
+    "author": "Test",
+    "createdAt": "2026-08-22T06:50:51.409Z",
+    "likes": [
+      "Zircdev"
+    ],
+    "replies": [
+      {
+        "author": "Test",
+        "text": "1",
+        "time": "2026-08-22T06:50:55.007Z"
+      },
+      {
+        "author": "Zircdev",
+        "text": "1111",
+        "time": "2026-08-22T06:59:04.003Z"
+      }
+    ],
+    "slug": "pbci95"
+  },
+  {
+    "id": 1788526938689003,
+    "board": "综合",
+    "title": "一本正经的胡说八道",
+    "content": "111",
+    "author": "Zircdev",
+    "createdAt": "2026-09-04T13:02:18.690Z",
+    "likes": [
+      "Zircdev"
+    ],
+    "replies": [],
+    "slug": "xkwc8b"
+  }
+]

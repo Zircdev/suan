@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Instand Flow - Instand</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="css/motion.css">
+<script src="js/motion.js" defer></script>
+
+
+  <style>
+    * { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Noto Sans CJK SC', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d4d4d4; border-radius: 3px; }
+
+    body { background: #f5f5f5; }
+
+    /* ===== 瀑布流 ===== */
+    .masonry { column-count: 2; column-gap: 8px; padding: 0 6px; }
+    @media (min-width: 640px)  { .masonry { column-count: 3; column-gap: 10px; padding: 0 8px; } }
+    @media (min-width: 1024px) { .masonry { column-count: 4; column-gap: 12px; padding: 0 10px; } }
+    @media (min-width: 1280px) { .masonry { column-count: 5; column-gap: 12px; padding: 0 12px; } }
+    .masonry-item { break-inside: avoid; margin-bottom: 8px; display: inline-block; width: 100%; }
+
+    /* ===== 卡片 ===== */
+    .flow-card {
+      background: #fff; border-radius: 10px; overflow: hidden; position: relative;
+      transition: transform .16s ease, box-shadow .16s ease;
+    }
+    .flow-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,.06); }
+    .flow-card .cover-area { position: relative; overflow: hidden; display: block; }
+    .flow-card .cover-area svg { display: block; width: 100%; height: 100%; }
+    .flow-card .card-body { padding: 9px 10px 8px; }
+    .flow-card .card-title {
+      font-size: 13px; font-weight: 600; color: #1a1a1a; line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .flow-card .card-desc {
+      font-size: 11px; color: #aaa; line-height: 1.5; margin-top: 2px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    /* 作者行 */
+    .card-author {
+      display: flex; align-items: center; gap: 6px; margin-top: 8px;
+    }
+    .card-avatar {
+      width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 8px; font-weight: 600; color: #fff;
+    }
+    .card-nick {
+      font-size: 11px; color: #999; flex: 1; min-width: 0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .card-time { font-size: 10px; color: #ccc; flex-shrink: 0; }
+
+    /* 互动行 */
+    .card-engage {
+      display: flex; align-items: center; margin-top: 7px; padding-top: 7px;
+      border-top: 1px solid #f5f5f5; gap: 0;
+    }
+    .engage-item {
+      flex: 1; display: flex; align-items: center; justify-content: center; gap: 3px;
+      font-size: 11px; color: #bbb; background: none; border: none; cursor: pointer;
+      padding: 3px 0; transition: color .12s;
+    }
+    .engage-item:hover { color: #888; }
+    .engage-item svg { width: 13px; height: 13px; flex-shrink: 0; }
+    .engage-item.sparked { color: #d4543a; }
+    .engage-item .engage-num { font-variant-numeric: tabular-nums; }
+    .engage-sep { width: 1px; height: 12px; background: #f0f0f0; flex-shrink: 0; }
+
+    /* 标签 */
+    .card-tag {
+      position: absolute; top: 7px; left: 7px; padding: 2px 7px; border-radius: 4px;
+      font-size: 10px; font-weight: 500; z-index: 2;
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    }
+    .card-reward {
+      position: absolute; top: 7px; right: 7px; padding: 3px 8px; border-radius: 6px;
+      font-size: 11px; font-weight: 600; z-index: 2;
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    }
+
+    /* ===== 筛选栏 ===== */
+    .filter-bar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(245,245,245,.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid #eee;
+    }
+    .filter-chip {
+      padding: 7px 13px; border-radius: 18px; font-size: 13px; font-weight: 500;
+      color: #999; background: transparent; border: none; cursor: pointer;
+      transition: all .16s; white-space: nowrap;
+    }
+    .filter-chip:hover { color: #555; background: rgba(0,0,0,.04); }
+    .filter-chip.active { color: #111; background: #e8e8e8; font-weight: 600; }
+
+    /* ===== 浮动按钮 ===== */
+    .fab-wrap { position: fixed; bottom: 22px; right: 22px; z-index: 50; }
+    .fab-main {
+      width: 48px; height: 48px; border-radius: 50%; background: #1a1a1a; color: #fff;
+      display: flex; align-items: center; justify-content: center; border: none; cursor: pointer;
+      box-shadow: 0 3px 12px rgba(0,0,0,.18); transition: transform .2s, box-shadow .2s;
+    }
+    .fab-main:hover { transform: scale(1.06); box-shadow: 0 5px 18px rgba(0,0,0,.22); }
+    .fab-main:active { transform: scale(.95); }
+    .fab-main.open { transform: rotate(45deg); }
+    .fab-list {
+      position: absolute; bottom: 58px; right: 0; display: flex; flex-direction: column; gap: 7px;
+      opacity: 0; transform: translateY(8px); pointer-events: none;
+      transition: all .2s cubic-bezier(.22,1,.36,1);
+    }
+    .fab-list.open { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .fab-item {
+      display: flex; align-items: center; gap: 7px; padding: 9px 14px; background: #fff;
+      border-radius: 11px; box-shadow: 0 2px 10px rgba(0,0,0,.08); font-size: 13px;
+      font-weight: 500; color: #333; white-space: nowrap; cursor: pointer; border: none;
+      transition: background .1s;
+    }
+    .fab-item:hover { background: #f5f5f5; }
+    .fab-item svg { width: 15px; height: 15px; color: #888; flex-shrink: 0; }
+
+    /* ===== 回到顶部 ===== */
+    .back-top {
+      position: fixed; bottom: 82px; right: 22px; z-index: 45;
+      width: 34px; height: 34px; border-radius: 50%; background: #fff;
+      border: 1px solid #e8e8e8; display: none; align-items: center; justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,.05); cursor: pointer;
+    }
+    .back-top.show { display: flex; }
+
+    /* ===== 底部 ===== */
+    .feed-end { text-align: center; padding: 24px 0 40px; font-size: 12px; color: #ccc; }
+
+    /* ===== 分享 toast ===== */
+    .share-toast {
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-8px);
+      padding: 7px 16px; background: #1a1a1a; color: #fff; border-radius: 7px;
+      font-size: 12px; z-index: 200; opacity: 0; pointer-events: none;
+      transition: all .22s cubic-bezier(.22,1,.36,1);
+    }
+    .share-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ===== 详情弹窗 (任务专用) ===== */
+    .detail-overlay {
+      position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.35);
+      backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .detail-overlay.open { display: flex; }
+    .detail-panel {
+      background: #fff; border-radius: 14px; width: 100%; max-width: 460px;
+      max-height: 85vh; overflow-y: auto; position: relative;
+      box-shadow: 0 12px 40px rgba(0,0,0,.16);
+      animation: panelIn .25s cubic-bezier(.22,1,.36,1);
+    }
+    @keyframes panelIn { from { opacity:0; transform:translateY(12px) scale(.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+    .detail-close {
+      position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; border-radius: 50%;
+      background: rgba(0,0,0,.04); display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background .1s; z-index: 3;
+    }
+    .detail-close:hover { background: rgba(0,0,0,.08); }
+
+    /* ===== 移动端 ===== */
+    @media(max-width:640px){
+      .masonry { column-gap: 6px; padding: 0 4px; }
+      .masonry-item { margin-bottom: 6px; }
+      .fab-wrap { bottom: 16px; right: 16px; }
+      .fab-main { width: 44px; height: 44px; }
+      .back-top { bottom: 72px; right: 16px; width: 30px; height: 30px; }
+      .detail-panel { max-height: 90vh; border-radius: 12px; }
+      /* 手机端：点按目标不小于 40px，图标放大 */
+      .engage-item { min-height: 40px; font-size: 12px; }
+      .engage-item svg { width: 17px; height: 17px; }
+      .card-engage { margin-top: 4px; padding-top: 4px; }
+      .card-body { padding: 10px 10px 8px; }
+      .card-title { font-size: 14px; }
+      .card-desc { font-size: 12px; }
+      .card-author { gap: 5px; }
+    }
+    /* 删除按钮：手机端加大点按区域 */
+    .engage-item.engage-del { color: #d9534f; }
+    @media(max-width:640px){
+      .engage-item.engage-del { padding: 0 6px; }
+      .engage-item.engage-del svg { width: 18px; height: 18px; }
+    }
+  </style>
+  <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body class="min-h-screen text-gray-900 flex flex-col">
+
+  <div id="navContainer"></div>
+
+  <!-- 筛选栏 -->
+  <div class="filter-bar">
+    <div class="max-w-6xl mx-auto px-3 py-1 flex items-center gap-0.5 overflow-x-auto" style="scrollbar-width:none">
+      <button data-filter="all" class="filter-chip active" onclick="setFilter('all')">推荐</button>
+      <button data-filter="综合" class="filter-chip" onclick="setFilter('综合')">综合</button>
+      <button data-filter="技术" class="filter-chip" onclick="setFilter('技术')">技术</button>
+      <button data-filter="求助" class="filter-chip" onclick="setFilter('求助')">求助</button>
+      <button data-filter="闲聊" class="filter-chip" onclick="setFilter('闲聊')">闲聊</button>
+      <button data-filter="悬赏" class="filter-chip" onclick="setFilter('悬赏')">悬赏</button>
+    </div>
+  </div>
+
+  <!-- 主内容 -->
+  <main class="flex-1 py-2.5">
+    <div class="max-w-6xl mx-auto">
+      <div id="feedContainer" class="masonry"></div>
+      <div class="feed-end" id="feedEnd">-- 没有更多了 --</div>
+    </div>
+  </main>
+
+  <!-- 回到顶部 -->
+  <div class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+    <svg width="13" height="13" fill="none" stroke="#999" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+  </div>
+
+  <!-- toast -->
+  <div class="share-toast" id="shareToast">链接已复制</div>
+
+  <!-- 浮动按钮 -->
+  <div class="fab-wrap">
+    <div class="fab-list" id="fabList">
+      <button class="fab-item" onclick="openPostModal()">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+        发帖
+      </button>
+      <button class="fab-item" onclick="openTaskModal()">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V7m0 1v8m0 0v1"/></svg>
+        发布悬赏
+      </button>
+    </div>
+    <button class="fab-main" id="fabBtn" onclick="toggleFab()">
+      <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v16m8-8H4"/></svg>
+    </button>
+  </div>
+
+  <!-- 任务详情弹窗 -->
+  <div class="detail-overlay" id="detailOverlay" onclick="if(event.target===this)closeDetail()">
+    <div class="detail-panel" id="detailPanel"></div>
+  </div>
+
+  <!-- ==================== 发帖弹窗 ==================== -->
+  <div id="postModal" class="modal fixed inset-0 z-50 hidden items-center justify-center bg-black/30 backdrop-blur-sm p-4 sm:p-0">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-auto overflow-hidden max-h-[90vh] overflow-y-auto">
+      <div class="p-5 border-b border-gray-100 flex items-center justify-between">
+        <h2 class="text-base font-semibold text-gray-900">发布帖子</h2>
+        <button onclick="closeModal('postModal')" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors">
+          <svg width="14" height="14" fill="none" stroke="#999" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="postForm" class="p-5 space-y-3">
+        <div id="postMsg" class="hidden p-2.5 bg-red-50 border border-red-100 rounded-lg text-xs text-red-600"></div>
+        <div class="flex gap-3">
+          <div class="w-32">
+            <label class="block text-xs font-medium text-gray-600 mb-1">板块</label>
+            <select id="postBoard" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-gray-300 transition-colors"></select>
+          </div>
+          <div class="flex-1">
+            <label class="block text-xs font-medium text-gray-600 mb-1">标题</label>
+            <input id="postTitle" type="text" maxlength="50" placeholder="一句话说清主题" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-gray-300 transition-colors" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">正文</label>
+          <textarea id="postContent" rows="5" maxlength="3000" placeholder="分享你的想法、问题或经验..." class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-gray-300 transition-colors resize-none"></textarea>
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 disabled:opacity-50 transition-colors">发布</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 发布悬赏弹窗 ==================== -->
+  <div id="taskModal" class="modal fixed inset-0 z-50 hidden items-center justify-center bg-black/30 backdrop-blur-sm p-4 sm:p-0">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-auto overflow-hidden max-h-[90vh] overflow-y-auto">
+      <div class="p-5 border-b border-gray-100 flex items-center justify-between">
+        <h2 class="text-base font-semibold text-gray-900">发布悬赏任务</h2>
+        <button onclick="closeModal('taskModal')" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors">
+          <svg width="14" height="14" fill="none" stroke="#999" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="taskForm" class="p-5 space-y-3">
+        <div id="taskMsg" class="hidden p-2.5 bg-red-50 border border-red-100 rounded-lg text-xs text-red-600"></div>
+        <div class="flex gap-3">
+          <div class="w-32">
+            <label class="block text-xs font-medium text-gray-600 mb-1">类型</label>
+            <select id="taskType" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-gray-300 transition-colors">
+              <option value="code">写代码</option>
+              <option value="offline">线下帮忙</option>
+              <option value="other">其他</option>
+            </select>
+          </div>
+          <div class="flex-1">
+            <label class="block text-xs font-medium text-gray-600 mb-1">悬赏 (EC)</label>
+            <input id="taskReward" type="number" min="1" max="10000" step="1" placeholder="如 10" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-gray-300 transition-colors" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">任务标题</label>
+          <input id="taskTitle" type="text" maxlength="50" placeholder="如：帮我写个爬虫脚本" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-gray-300 transition-colors" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">任务描述</label>
+          <textarea id="taskDesc" rows="4" maxlength="500" placeholder="描述需求细节、完成标准、联系方式等" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-gray-300 transition-colors resize-none"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">位置标签 (可选)</label>
+          <input id="taskLocLabel" type="text" maxlength="30" placeholder="如：东区图书馆三楼 / 线上即可" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-gray-300 transition-colors" />
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 disabled:opacity-50 transition-colors">发布 (托管悬赏 EC)</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/auth.js"></script>
+  <script src="/js/site.js"></script>
+<script src="/js/api-base.v2.js"></script>
+<script src="/js/static-preview.v2.js"></script>
+  <script>
+    if (typeof renderNav === 'function') renderNav();
+
+    /* ==================== 工具 ==================== */
+    function getUser() { try { return JSON.parse(sessionStorage.getItem('rui_user_object') || 'null'); } catch(e) { return null; } }
+    function requireLogin() { if (!getUser()) { openModal('loginModal'); return true; } return false; }
+    function escHtml(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+    function relTime(iso) {
+      if (!iso) return '';
+      var diff = Date.now() - new Date(iso).getTime();
+      if (diff < 60000) return '刚刚';
+      if (diff < 3600000) return Math.floor(diff/60000) + '分钟前';
+      if (diff < 86400000) return Math.floor(diff/3600000) + '小时前';
+      if (diff < 604800000) return Math.floor(diff/86400000) + '天前';
+      return iso.slice(0,10);
+    }
+    function nameHtml(username, info) {
+      var meta = LEVEL_META[info.role] || LEVEL_META.member;
+      return '<span style="color:' + meta.color + ';font-weight:500">' + escHtml(info.nickname || username) + levelBadgeHtml(info.level) + '</span>';
+    }
+    function avatarCircle(username, size) {
+      size = size || 18;
+      return '<span class="card-avatar" style="width:' + size + 'px;height:' + size + 'px;background:' + avatarColor(username) + ';font-size:' + Math.round(size*0.42) + 'px">' + avatarText(username) + '</span>';
+    }
+
+    /* ==================== 封面 SVG ==================== */
+    var COVER_THEMES = [
+      { bg: '#faf5f0', shapes: '#e8ddd3', accent: '#c9a96e' },
+      { bg: '#f0f5f1', shapes: '#d4e4d8', accent: '#7aae88' },
+      { bg: '#f5f0f5', shapes: '#e0d4e0', accent: '#a67db8' },
+      { bg: '#f5f2ed', shapes: '#e2ddd4', accent: '#b8956a' },
+      { bg: '#eef3f7', shapes: '#d4dee8', accent: '#6a93b8' },
+      { bg: '#f7f2ee', shapes: '#e8ddd3', accent: '#c4896a' },
+      { bg: '#f0f2f5', shapes: '#d8dde4', accent: '#7a8aa0' },
+      { bg: '#f5f1ee', shapes: '#e4ddd6', accent: '#b0947a' },
+      { bg: '#eef5f2', shapes: '#d4e4dc', accent: '#6aaa8c' },
+      { bg: '#f5f3ee', shapes: '#e0dcd4', accent: '#a89878' },
+      { bg: '#f2f0f5', shapes: '#dcd4e4', accent: '#8a7aaa' },
+      { bg: '#f5eeef', shapes: '#e4d4d8', accent: '#b87a88' },
+      { bg: '#f0f3f0', shapes: '#d8e0d8', accent: '#7a9a7a' },
+      { bg: '#f5f0f2', shapes: '#e4d8dc', accent: '#a07888' },
+      { bg: '#eef0f5', shapes: '#d4d8e4', accent: '#7888aa' },
+      { bg: '#f3f0ee', shapes: '#dcd8d2', accent: '#9a9080' }
+    ];
+    function hashCode(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+    function seededRandom(seed) { var x = Math.sin(seed) * 10000; return x - Math.floor(x); }
+
+    function makePostCover(seed, board) {
+      var h = hashCode(seed);
+      var theme = COVER_THEMES[h % COVER_THEMES.length];
+      var r = function(i) { return seededRandom(h + i); };
+      var shapes = '';
+      var count = 4 + Math.floor(r(0) * 4);
+      for (var i = 0; i < count; i++) {
+        var cx = r(i*3+1) * 320, cy = r(i*3+2) * 200;
+        var size = 16 + r(i*3+3) * 40, opacity = 0.15 + r(i*3+4) * 0.25;
+        var fill = i % 3 === 0 ? theme.accent : theme.shapes;
+        if (r(i*3+5) > 0.5) {
+          shapes += '<circle cx="'+cx+'" cy="'+cy+'" r="'+size+'" fill="'+fill+'" opacity="'+opacity+'"/>';
+        } else {
+          shapes += '<rect x="'+(cx-size/2)+'" y="'+cy+'" width="'+size+'" height="'+size+'" rx="'+(size*0.2)+'" fill="'+fill+'" opacity="'+opacity+'" transform="rotate('+Math.round(r(i*3+6)*45)+' '+cx+' '+cy+')"/>';
+        }
+      }
+      return '<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg">'
+        + '<rect width="320" height="200" fill="'+theme.bg+'"/>'+shapes
+        + '<text x="24" y="160" font-size="22" font-weight="700" fill="'+theme.accent+'" opacity=".85" font-family="system-ui,sans-serif">'+escHtml(board||'')+'</text>'
+        + '</svg>';
+    }
+
+    function makeTaskCover(seed, reward) {
+      var h = hashCode(seed);
+      var theme = COVER_THEMES[(h+5) % COVER_THEMES.length];
+      var r = function(i) { return seededRandom(h + i); };
+      var shapes = '';
+      var count = 3 + Math.floor(r(0) * 3);
+      for (var i = 0; i < count; i++) {
+        var cx = r(i*3+1) * 320, cy = r(i*3+2) * 160;
+        var size = 20 + r(i*3+3) * 50, opacity = 0.12 + r(i*3+4) * 0.2;
+        var fill = i % 2 === 0 ? theme.accent : theme.shapes;
+        shapes += '<circle cx="'+cx+'" cy="'+cy+'" r="'+size+'" fill="'+fill+'" opacity="'+opacity+'"/>';
+      }
+      return '<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">'
+        + '<rect width="320" height="180" fill="'+theme.bg+'"/>'+shapes
+        + '<text x="160" y="88" text-anchor="middle" font-size="32" font-weight="700" fill="'+theme.accent+'" font-family="system-ui,sans-serif">'+escHtml(String(reward))+'</text>'
+        + '<text x="160" y="114" text-anchor="middle" font-size="11" font-weight="500" fill="'+theme.accent+'" opacity=".6" font-family="system-ui,sans-serif">EC 悬赏</text>'
+        + '</svg>';
+    }
+
+    /* ==================== SVG icons ==================== */
+    var ICON_SPARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z"/></svg>';
+    var ICON_COMMENT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>';
+    var ICON_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>';
+
+    /* ==================== 状态 ==================== */
+    var allItems = [];
+    var currentFilter = 'all';
+    var postsCache = [];
+    var tasksCache = [];
+    var usersMap = {};
+    var fabOpen = false;
+
+    /* ==================== 筛选 ==================== */
+    function setFilter(f) {
+      currentFilter = f;
+      document.querySelectorAll('.filter-chip').forEach(function(c) {
+        c.classList.toggle('active', c.getAttribute('data-filter') === f);
+      });
+      renderFeed();
+    }
+
+    /* ==================== 数据加载 ==================== */
+    async function loadAll() { await Promise.all([loadPosts(), loadTasks()]); mergeAndRender(); }
+    async function loadPosts() {
+      try {
+        var res = await fetch('/api/forum/list?board=all');
+        var data = await res.json();
+        if (!data.success) return;
+        postsCache = data.posts || [];
+        usersMap = {};
+        (data.usersMap || []).forEach(function(u) { usersMap[u.username] = u; });
+      } catch(e) {}
+    }
+    async function loadTasks() {
+      try {
+        var u = getUser();
+        var q = u ? '?username=' + encodeURIComponent(u.username) : '';
+        var res = await fetch('/api/tasks/nearby' + q);
+        var data = await res.json();
+        if (!data.success) return;
+        tasksCache = data.tasks || [];
+      } catch(e) {}
+    }
+
+    function mergeAndRender() {
+      allItems = [];
+      postsCache.forEach(function(p) {
+        allItems.push({ type:'post', id:p.id, slug:p.slug, title:p.title, content:p.content, board:p.board, author:p.author, likes:p.likes||[], replies:p.replies||[], createdAt:p.createdAt, _raw:p });
+      });
+      tasksCache.forEach(function(t) {
+        allItems.push({ type:'task', id:t.id, title:t.title, content:t.desc, board:'悬赏', author:t.author, reward:t.reward, status:t.status, likes:[], replies:[], createdAt:t.createdAt, _raw:t });
+      });
+      allItems.sort(function(a,b) { return new Date(b.createdAt) - new Date(a.createdAt); });
+      renderFeed();
+    }
+
+    /* ==================== 渲染 ==================== */
+    function renderFeed() {
+      var box = document.getElementById('feedContainer');
+      var filtered = currentFilter === 'all' ? allItems
+        : allItems.filter(function(i) { return i.board === currentFilter || (currentFilter === '悬赏' && i.type === 'task'); });
+
+      if (!filtered.length) {
+        box.innerHTML = '<div style="column-span:all;text-align:center;padding:80px 20px;"><svg width="36" height="36" fill="none" stroke="#ddd" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg><p style="color:#ccc;font-size:13px;margin-top:10px;">暂无内容</p></div>';
+        document.getElementById('feedEnd').style.display = 'none';
+        return;
+      }
+      document.getElementById('feedEnd').style.display = '';
+      box.innerHTML = filtered.map(function(item) {
+        return item.type === 'post' ? postCardHtml(item) : taskCardHtml(item);
+      }).join('');
+    }
+
+    /* ==================== 帖子卡片 ==================== */
+    var BOARD_COLORS = {
+      '综合': { bg: '#f5f0fa', text: '#7c5aad' },
+      '技术': { bg: '#eef5fa', text: '#5a8ab5' },
+      '求助': { bg: '#faf5ee', text: '#b5935a' },
+      '闲聊': { bg: '#eefaf2', text: '#5ab57a' }
+    };
+
+    function isAdminUser() {
+      var u = getUser();
+      return !!(u && u.role === 'admin');
+    }
+    function canDeletePost(item) {
+      var u = getUser();
+      if (!u) return false;
+      return u.role === 'admin' || item.author === u.username;
+    }
+    async function deletePost(postId, btn) {
+      if (!confirm('确认删除该帖子及其所有回复？此操作不可恢复！')) return;
+      var u = getUser();
+      if (!u) { openModal('loginModal'); return; }
+      if (btn) btn.disabled = true;
+      var res = await fetch('/api/forum/delete', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ username: u.username, postId: Number(postId) }) });
+      var data = await res.json().catch(function(){ return { success:false, error:'响应解析失败' }; });
+      if (data.success) { await loadAll(); }
+      else { if (btn) btn.disabled = false; alert(data.error || '删除失败'); }
+    }
+    function postCardHtml(item) {
+      var info = usersMap[item.author] || { role:'member', level:1 };
+      var svg = makePostCover(item.title + item.author, item.board);
+      var bc = BOARD_COLORS[item.board] || { bg:'#f5f5f5', text:'#999' };
+      var desc = escHtml(item.content).substring(0, 80);
+      var liked = getUser() && item.likes.indexOf(getUser().username) !== -1;
+      var sparkCount = item.likes.length;
+      var discussCount = item.replies.length;
+
+      return '<div class="masonry-item"><article class="flow-card">'
+        + '<a class="cover-area" href="/p/' + escHtml(item.slug || item.id) + '" onclick="event.stopPropagation()" style="display:block;text-decoration:none;color:inherit;">' + svg
+        + '<span class="card-tag" style="background:'+bc.bg+'ee;color:'+bc.text+';">'+escHtml(item.board)+'</span>'
+        + '</a>'
+        + '<div class="card-body">'
+        + '<a href="/p/' + escHtml(item.slug || item.id) + '" style="display:block;text-decoration:none;color:inherit;">'
+        + '<div class="card-title">' + escHtml(item.title) + '</div>'
+        + (desc ? '<div class="card-desc">' + desc + '</div>' : '')
+        + '</a>'
+        + '<div class="card-author">'
+        + avatarCircle(item.author)
+        + '<span class="card-nick" style="color:' + ((LEVEL_META[info.role]||LEVEL_META.member).color) + '">' + escHtml(info.nickname || item.author) + '</span>'
+        + '<span class="card-time">' + relTime(item.createdAt) + '</span>'
+        + '</div>'
+        + '<div class="card-engage">'
+        + '<button class="engage-item'+(liked?' sparked':'')+'" onclick="doSpark(\''+item.id+'\',this)" data-id="'+item.id+'">'
+        + ICON_SPARK + '<span class="engage-num">'+sparkCount+'</span></button>'
+        + '<div class="engage-sep"></div>'
+        + '<a class="engage-item" href="/p/'+escHtml(item.slug||item.id)+'" onclick="event.stopPropagation()" style="text-decoration:none;color:inherit;">'
+        + ICON_COMMENT + '<span class="engage-num">'+discussCount+'</span></a>'
+        + '<div class="engage-sep"></div>'
+        + '<button class="engage-item" onclick="sharePost(\''+escHtml(item.slug||item.id)+'\');event.stopPropagation()">'
+        + ICON_SHARE + '</button>'
+        + (canDeletePost(item) ? '<div class="engage-sep"></div>'
+          + '<button class="engage-item engage-del" onclick="deletePost(\''+item.id+'\',this);event.stopPropagation()" title="删除帖子">'
+          + '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="15" height="15"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>'
+          + '</button>' : '')
+        + '</div>'
+        + '</div></article></div>';
+    }
+
+    /* ==================== 悬赏卡片 ==================== */
+    var TASK_TYPES = { code:'写代码', offline:'线下帮忙', other:'其他' };
+    var TASK_STS = { open:'可接单', taken:'进行中', delivered:'待验收', done:'已完成' };
+    var TASK_STS_BG = { open:'#eefaf4', taken:'#eef3fa', delivered:'#faf5ee', done:'#f5f5f5' };
+    var TASK_STS_FG = { open:'#4a9a6a', taken:'#5a8ab5', delivered:'#b5935a', done:'#aaa' };
+
+    function taskCardHtml(item) {
+      var t = item._raw;
+      var svg = makeTaskCover('task-'+item.id, t.reward);
+      var stsBg = TASK_STS_BG[t.status] || '#f5f5f5';
+      var stsFg = TASK_STS_FG[t.status] || '#aaa';
+      var stsName = TASK_STS[t.status] || '已取消';
+      var typeLabel = TASK_TYPES[t.type] || t.type;
+
+      return '<div class="masonry-item"><article class="flow-card" onclick="openTaskDetail('+item.id+')">'
+        + '<div class="cover-area">' + svg
+        + '<span class="card-tag" style="background:'+stsBg+'ee;color:'+stsFg+';">'+stsName+'</span>'
+        + '<span class="card-reward" style="background:rgba(255,255,255,.88);color:#666;">'+escHtml(typeLabel)+'</span>'
+        + '</div>'
+        + '<div class="card-body">'
+        + '<div class="card-title">'+escHtml(item.title)+'</div>'
+        + '<div class="card-author">'
+        + avatarCircle(item.author)
+        + '<span class="card-nick">'+escHtml(item.author)+'</span>'
+        + '<span class="card-time">'+relTime(item.createdAt)+'</span>'
+        + '</div></div></article></div>';
+    }
+
+    /* ==================== 互动操作 ==================== */
+    async function doSpark(postId, btnEl) {
+      var u = getUser();
+      if (!u) { openModal('loginModal'); return; }
+      await fetch('/api/forum/like', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username:u.username, postId:parseInt(postId)}) });
+      await loadAll();
+    }
+
+    function sharePost(slug) {
+      var url = location.origin + '/p/' + slug;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(function(){ showToast(); });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = url; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+        document.body.removeChild(ta); showToast();
+      }
+    }
+    function showToast() {
+      var el = document.getElementById('shareToast');
+      el.classList.add('show');
+      setTimeout(function(){ el.classList.remove('show'); }, 1600);
+    }
+
+    /* ==================== 任务详情弹窗 ==================== */
+    function openTaskDetail(id) {
+      var item = allItems.find(function(i) { return i.type==='task' && i.id===id; });
+      if (!item) return;
+      var t = item._raw;
+      var svg = makeTaskCover('task-'+t.id, t.reward);
+      var stsBg = TASK_STS_BG[t.status] || '#f5f5f5';
+      var stsFg = TASK_STS_FG[t.status] || '#aaa';
+      var stsName = TASK_STS[t.status] || '已取消';
+      var u = getUser();
+      var actionHtml = '';
+      if (u && t.status==='open' && t.author!==u.username) {
+        actionHtml = '<button onclick="acceptTask('+t.id+')" style="width:100%;padding:10px;background:#1a1a1a;color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:500;cursor:pointer;margin-top:14px;">我来接单</button>';
+      }
+      if (u && t.mine && t.status==='open') {
+        actionHtml = '<button onclick="cancelTask('+t.id+')" style="width:100%;padding:10px;background:#f5f5f5;color:#666;border:none;border-radius:10px;font-size:13px;font-weight:500;cursor:pointer;margin-top:14px;">取消任务</button>';
+      }
+      var locHtml = '';
+      if (t.locLabel) {
+        locHtml = '<span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#999;"><svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>'+escHtml(t.locLabel)+'</span>';
+      }
+      document.getElementById('detailPanel').innerHTML =
+        '<div class="detail-close" onclick="closeDetail()"><svg width="13" height="13" fill="none" stroke="#666" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></div>'
+        + '<div style="overflow:hidden;border-radius:14px 14px 0 0;">'+svg+'</div>'
+        + '<div style="padding:16px;">'
+        + '<div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap;">'
+        + '<span style="padding:2px 7px;border-radius:4px;font-size:10px;font-weight:500;background:'+stsBg+';color:'+stsFg+';">'+stsName+'</span>'
+        + '<span style="font-size:11px;color:#999;">'+escHtml(TASK_TYPES[t.type]||t.type)+'</span>'+locHtml+'</div>'
+        + '<h2 style="font-size:17px;font-weight:700;color:#111;line-height:1.55;margin-bottom:10px;">'+escHtml(t.title)+'</h2>'
+        + '<p style="font-size:14px;color:#444;line-height:1.8;white-space:pre-wrap;word-break:break-all;">'+escHtml(t.desc)+'</p>'
+        + '<div style="display:flex;align-items:center;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid #f0f0f0;">'
+        + avatarCircle(t.author, 28)
+        + '<div><div style="font-size:13px;font-weight:500;">'+escHtml(t.authorNickname||t.author)+'</div>'
+        + '<div style="font-size:11px;color:#bbb;">'+relTime(t.createdAt)+'</div></div></div>'
+        + actionHtml + '</div>';
+      document.getElementById('detailOverlay').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeDetail() {
+      document.getElementById('detailOverlay').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    async function acceptTask(id) {
+      var u = getUser(); if (!u) { requireLogin(); return; }
+      await fetch('/api/tasks/accept', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username:u.username, taskId:id}) });
+      closeDetail(); await loadAll();
+    }
+    async function cancelTask(id) {
+      var u = getUser(); if (!u) { requireLogin(); return; }
+      if (!confirm('确认取消该任务?')) return;
+      await fetch('/api/tasks/cancel', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username:u.username, taskId:id}) });
+      closeDetail(); await loadAll();
+    }
+
+    /* ==================== 浮动按钮 ==================== */
+    function toggleFab() {
+      fabOpen = !fabOpen;
+      document.getElementById('fabList').classList.toggle('open', fabOpen);
+      document.getElementById('fabBtn').classList.toggle('open', fabOpen);
+    }
+    document.addEventListener('click', function(e) {
+      if (fabOpen && !e.target.closest('.fab-list') && !e.target.closest('.fab-main')) {
+        fabOpen = false;
+        document.getElementById('fabList').classList.remove('open');
+        document.getElementById('fabBtn').classList.remove('open');
+      }
+    });
+
+    /* ==================== 发帖 ==================== */
+    function openPostModal() {
+      if (requireLogin()) return;
+      toggleFab();
+      var sel = document.getElementById('postBoard');
+      if (!sel.options.length) sel.innerHTML = ['综合','技术','求助','闲聊'].map(function(b){return '<option value="'+b+'">'+b+'</option>';}).join('');
+      document.getElementById('postMsg').classList.add('hidden');
+      openModal('postModal');
+    }
+    document.getElementById('postForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      var u = getUser(); if (!u) { requireLogin(); return; }
+      var body = { username:u.username, board:document.getElementById('postBoard').value, title:document.getElementById('postTitle').value.trim(), content:document.getElementById('postContent').value.trim() };
+      if (!body.title || !body.content) { flash('postMsg','标题和正文不能为空',true); return; }
+      var btn = this.querySelector('button[type=submit]'); btn.disabled = true;
+      var res = await fetch('/api/forum/create', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+      var data = await res.json(); btn.disabled = false;
+      if (data.success) { closeModal('postModal'); document.getElementById('postTitle').value=''; document.getElementById('postContent').value=''; await loadAll(); }
+      else { flash('postMsg', data.error||'发布失败', true); }
+    });
+
+    /* ==================== 发布悬赏 ==================== */
+    function openTaskModal() {
+      if (requireLogin()) return;
+      toggleFab();
+      document.getElementById('taskMsg').classList.add('hidden');
+      openModal('taskModal');
+    }
+    document.getElementById('taskForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      var u = getUser(); if (!u) { requireLogin(); return; }
+      var reward = parseInt(document.getElementById('taskReward').value, 10);
+      if (!reward || reward < 1) { flash('taskMsg','请输入有效的悬赏 EC 数量',true); return; }
+      if ((u.ec||0) < reward) { flash('taskMsg','EC 余额不足 (当前 '+(u.ec||0)+')',true); return; }
+      var body = { username:u.username, type:document.getElementById('taskType').value, title:document.getElementById('taskTitle').value.trim(), desc:document.getElementById('taskDesc').value.trim(), reward:reward, label:document.getElementById('taskLocLabel').value.trim() };
+      var btn = this.querySelector('button[type=submit]'); btn.disabled = true;
+      var res = await fetch('/api/tasks/create', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+      var data = await res.json(); btn.disabled = false;
+      if (data.success) { closeModal('taskModal'); ['taskTitle','taskDesc','taskReward'].forEach(function(id){document.getElementById(id).value='';}); if(u){u.ec=data.ecLeft;sessionStorage.setItem('rui_user_object',JSON.stringify(u));if(typeof updateAuthUI==='function')updateAuthUI();} await loadAll(); }
+      else { flash('taskMsg', data.error||'发布失败', true); }
+    });
+
+    /* ==================== 滚动 ==================== */
+    window.addEventListener('scroll', function() {
+      document.getElementById('backTop').classList.toggle('show', window.scrollY > 400);
+    });
+
+    /* ==================== 初始化 ==================== */
+    (async function init() {
+      await loadAll();
+      window.addEventListener('app:nav-rendered', function(){ loadAll(); });
+    })();
+  </script>
+  <footer class="w-full px-6 py-4">
+    <div class="max-w-6xl mx-auto flex items-center justify-center text-xs text-gray-400">
+      <span>© 2026 Instand</span>
+    </div>
+  </footer>
+</body>
+</html>

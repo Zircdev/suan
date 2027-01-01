@@ -1,0 +1,306 @@
+/* ============================================================
+   Instand · Ceramic 质感层（瓷感深度 / 深感）
+   只做质感：柔和双层阴影、顶部釉光、内凹输入、浮雕按钮
+   不改配色基调，不动布局尺寸
+   ============================================================ */
+:root {
+  --cer-bg: #f6f6f7;
+  --cer-surface: #ffffff;
+  --cer-ink: #1a1a1a;
+  --cer-muted: #8b8b91;
+  --cer-line: rgba(18, 20, 26, .07);
+  --cer-hi: rgba(255, 255, 255, .92);
+  --cer-lo: rgba(18, 20, 26, .055);
+  --cer-lo-2: rgba(18, 20, 26, .085);
+  --cer-depth: 0 1px 2px rgba(18,20,26,.035), 0 6px 14px rgba(18,20,26,.05);
+  --cer-depth-hover: 0 2px 4px rgba(18,20,26,.045), 0 14px 30px rgba(18,20,26,.075);
+  --cer-inset: inset 0 1px 2px rgba(18,20,26,.055), inset 0 -1px 0 var(--cer-hi);
+  --cer-relief: 0 1px 1px rgba(18,20,26,.05), 0 3px 8px rgba(18,20,26,.06), inset 0 1px 0 var(--cer-hi);
+  --cer-radius: 16px;
+  --cer-dur: .24s;
+  --cer-ease: cubic-bezier(.32,.72,.24,1);
+}
+
+/* ---------- 底面 ---------- */
+html.ceramic body {
+  background:
+    radial-gradient(1200px 600px at 12% -10%, rgba(255,255,255,.85), transparent 60%),
+    radial-gradient(900px 500px at 88% 0%, rgba(236,238,242,.55), transparent 55%),
+    linear-gradient(180deg, #fbfbfc 0%, var(--cer-bg) 100%);
+  background-attachment: fixed;
+}
+
+/* ---------- 釉面（卡片 / 面板） ---------- */
+html.ceramic .rounded-2xl,
+html.ceramic .rounded-xl,
+html.ceramic .rounded-3xl,
+html.ceramic .card,
+html.ceramic .svc-card,
+html.ceramic .grp-card,
+html.ceramic .api-row {
+  background: linear-gradient(180deg, #ffffff 0%, #fdfdfE 100%);
+  box-shadow: var(--cer-depth) !important;
+  border-color: var(--cer-line) !important;
+  position: relative;
+  transition: box-shadow var(--cer-dur) var(--cer-ease), transform var(--cer-dur) var(--cer-ease);
+}
+/* 顶部釉光 */
+html.ceramic .rounded-2xl::before,
+html.ceramic .rounded-xl::before,
+html.ceramic .card::before,
+html.ceramic .svc-card::before,
+html.ceramic .grp-card::before {
+  content: '';
+  position: absolute; inset: 0 0 auto 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cer-hi) 22%, var(--cer-hi) 78%, transparent);
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: .9;
+}
+html.ceramic .svc-card:hover,
+html.ceramic .grp-card:hover,
+html.ceramic .card:hover {
+  box-shadow: var(--cer-depth-hover) !important;
+  transform: translateY(-2px);
+}
+
+/* ---------- 浮雕（按钮） ---------- */
+html.ceramic button,
+html.ceramic .btn-dark,
+html.ceramic .btn-ghost,
+html.ceramic .tpl-chip,
+html.ceramic .tab-btn,
+html.ceramic .sel-mini {
+  box-shadow: var(--cer-relief) !important;
+  transition: box-shadow var(--cer-dur) var(--cer-ease), transform .18s var(--cer-ease), background var(--cer-dur) var(--cer-ease) !important;
+}
+html.ceramic button:hover,
+html.ceramic .btn-dark:hover,
+html.ceramic .btn-ghost:hover,
+html.ceramic .tpl-chip:hover,
+html.ceramic .tab-btn:hover,
+html.ceramic .sel-mini:hover {
+  box-shadow: 0 2px 3px rgba(18,20,26,.06), 0 8px 18px rgba(18,20,26,.085), inset 0 1px 0 var(--cer-hi) !important;
+  transform: translateY(-1px);
+}
+html.ceramic button:active,
+html.ceramic .btn-dark:active,
+html.ceramic .btn-ghost:active {
+  box-shadow: var(--cer-inset) !important;
+  transform: translateY(1px);
+}
+/* 深色主按钮：釉面 */
+html.ceramic .btn-dark,
+html.ceramic button.bg-gray-900,
+html.ceramic button.bg-black {
+  background: linear-gradient(180deg, #2b2b2e 0%, #161618 100%) !important;
+  box-shadow: 0 1px 1px rgba(18,20,26,.10), 0 6px 14px rgba(18,20,26,.14), inset 0 1px 0 rgba(255,255,255,.14) !important;
+}
+
+/* ---------- 内凹（输入框 / 下拉） ---------- */
+html.ceramic input,
+html.ceramic textarea,
+html.ceramic select,
+html.ceramic .fld {
+  background: linear-gradient(180deg, #f7f7f8 0%, #fdfdfd 100%) !important;
+  box-shadow: var(--cer-inset) !important;
+  border-color: var(--cer-line) !important;
+  transition: box-shadow var(--cer-dur) var(--cer-ease) !important;
+}
+html.ceramic input:focus,
+html.ceramic textarea:focus,
+html.ceramic select:focus,
+html.ceramic .fld:focus {
+  background: #ffffff !important;
+  box-shadow: inset 0 1px 3px rgba(18,20,26,.05), 0 0 0 3px rgba(18,20,26,.055), inset 0 -1px 0 var(--cer-hi) !important;
+}
+
+/* ---------- 深色陶瓷模式 ---------- */
+html.ceramic-dark {
+  --cer-bg: #17181b;
+  --cer-surface: #1e1f23;
+  --cer-ink: #ececed;
+  --cer-muted: #8e8f96;
+  --cer-line: rgba(255,255,255,.075);
+  --cer-hi: rgba(255,255,255,.055);
+  --cer-lo: rgba(0,0,0,.35);
+  --cer-lo-2: rgba(0,0,0,.5);
+  --cer-depth: 0 1px 2px rgba(0,0,0,.4), 0 6px 16px rgba(0,0,0,.34);
+  --cer-depth-hover: 0 2px 5px rgba(0,0,0,.46), 0 16px 34px rgba(0,0,0,.42);
+  --cer-inset: inset 0 1px 3px rgba(0,0,0,.4), inset 0 -1px 0 rgba(255,255,255,.05);
+  --cer-relief: 0 1px 1px rgba(0,0,0,.35), 0 4px 10px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.07);
+}
+html.ceramic-dark body {
+  background:
+    radial-gradient(1200px 600px at 12% -10%, rgba(255,255,255,.045), transparent 60%),
+    linear-gradient(180deg, #1b1c20 0%, var(--cer-bg) 100%);
+  background-attachment: fixed;
+  color: var(--cer-ink);
+}
+html.ceramic-dark .rounded-2xl,
+html.ceramic-dark .rounded-xl,
+html.ceramic-dark .rounded-3xl,
+html.ceramic-dark .card,
+html.ceramic-dark .svc-card,
+html.ceramic-dark .grp-card {
+  background: linear-gradient(180deg, #232429 0%, #1c1d21 100%) !important;
+}
+html.ceramic-dark .btn-dark,
+html.ceramic-dark button.bg-gray-900,
+html.ceramic-dark button.bg-black {
+  background: linear-gradient(180deg, #3a3b40 0%, #232428 100%) !important;
+  color: #f2f2f3 !important;
+}
+html.ceramic-dark input,
+html.ceramic-dark textarea,
+html.ceramic-dark select,
+html.ceramic-dark .fld {
+  background: linear-gradient(180deg, #191a1e 0%, #1f2025 100%) !important;
+  color: var(--cer-ink) !important;
+}
+html.ceramic-dark .tab-btn.active,
+html.ceramic-dark .tpl-chip.active {
+  background: linear-gradient(180deg, #3a3b40 0%, #222327 100%) !important;
+  color: #fff !important;
+}
+
+/* ---------- 陶瓷浮标 ---------- */
+.ceramic-fab {
+  position: fixed; right: 18px; bottom: 18px; z-index: 9000;
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 14px; border-radius: 9999px;
+  font-size: 12px; color: #4a4a50; cursor: pointer;
+  background: linear-gradient(180deg, #ffffff 0%, #f2f2f4 100%);
+  box-shadow: var(--cer-relief);
+  border: 1px solid var(--cer-line);
+  transition: transform .18s var(--cer-ease), box-shadow var(--cer-dur) var(--cer-ease);
+  user-select: none;
+}
+.ceramic-fab:hover { transform: translateY(-2px); box-shadow: var(--cer-depth-hover); }
+.ceramic-fab .cf-ico { font-size: 15px; line-height: 1; }
+html.ceramic-dark .ceramic-fab {
+  background: linear-gradient(180deg, #2a2b30 0%, #1e1f23 100%);
+  color: #d9d9dc;
+}
+
+/* ---------- 阅读进度 ---------- */
+.ceramic-progress {
+  position: fixed; top: 0; left: 0; height: 2px; z-index: 9500;
+  background: linear-gradient(90deg, #b8bcc4, #6b7280);
+  width: 0; transition: width .1s linear;
+  pointer-events: none;
+}
+
+/* ---------- 命令面板 ---------- */
+.ceramic-cmd {
+  position: fixed; inset: 0; z-index: 9800;
+  background: rgba(20,22,28,.34);
+  backdrop-filter: blur(6px);
+  display: none; align-items: flex-start; justify-content: center;
+  padding-top: 14vh;
+}
+.ceramic-cmd.show { display: flex; }
+.ceramic-cmd-box {
+  width: 520px; max-width: calc(100vw - 32px); max-height: 62vh; overflow: hidden;
+  border-radius: 18px; background: #fff;
+  box-shadow: 0 24px 70px rgba(18,20,26,.28), inset 0 1px 0 rgba(255,255,255,.9);
+  display: flex; flex-direction: column;
+  animation: cmIn .18s cubic-bezier(.32,.72,.24,1);
+}
+@keyframes cmIn { from { opacity: 0; transform: translateY(-8px) scale(.985); } to { opacity: 1; transform: none; } }
+.ceramic-cmd-box input {
+  width: 100%; border: none; outline: none; padding: 16px 18px;
+  font-size: 14px; background: transparent; box-shadow: none !important;
+  border-bottom: 1px solid var(--cer-line);
+}
+.ceramic-cmd-list { overflow-y: auto; padding: 8px; }
+.ceramic-cmd-item {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border-radius: 11px; font-size: 13px; color: #3a3a40; cursor: pointer;
+}
+.ceramic-cmd-item.sel { background: linear-gradient(180deg,#f4f4f6,#eceef1); color: #111; }
+.ceramic-cmd-item .ci-kbd {
+  margin-left: auto; font-size: 10px; color: #a0a0a6;
+  border: 1px solid var(--cer-line); border-radius: 6px; padding: 1px 6px;
+}
+.ceramic-cmd-empty { padding: 26px; text-align: center; font-size: 12px; color: #a0a0a6; }
+html.ceramic-dark .ceramic-cmd-box { background: #1e1f23; }
+html.ceramic-dark .ceramic-cmd-item { color: #cfd0d4; }
+html.ceramic-dark .ceramic-cmd-item.sel { background: linear-gradient(180deg,#2b2c31,#242529); color: #fff; }
+
+/* ---------- Toast ---------- */
+.ceramic-toast-wrap {
+  position: fixed; top: 16px; right: 16px; z-index: 9900;
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
+}
+.ceramic-toast {
+  padding: 10px 14px; border-radius: 12px; font-size: 12.5px; color: #3a3a40;
+  background: linear-gradient(180deg,#ffffff,#f3f3f5);
+  box-shadow: var(--cer-depth-hover); border: 1px solid var(--cer-line);
+  max-width: 320px; opacity: 0; transform: translateY(-6px);
+  transition: opacity .22s var(--cer-ease), transform .22s var(--cer-ease);
+}
+.ceramic-toast.show { opacity: 1; transform: none; }
+.ceramic-toast.ok { border-left: 3px solid #16a34a; }
+.ceramic-toast.warn { border-left: 3px solid #d97706; }
+.ceramic-toast.err { border-left: 3px solid #dc2626; }
+html.ceramic-dark .ceramic-toast { background: linear-gradient(180deg,#2a2b30,#1f2024); color: #dcdcdf; }
+
+/* ---------- 专注模式 ---------- */
+html.ceramic-focus #navContainer,
+html.ceramic-focus body > footer,
+html.ceramic-focus .ceramic-fab { display: none !important; }
+html.ceramic-focus main { padding-top: 3rem !important; }
+.ceramic-focus-bar {
+  position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+  z-index: 9200; font-size: 11px; color: #8b8b91;
+  background: rgba(255,255,255,.9); border: 1px solid var(--cer-line);
+  padding: 5px 12px; border-radius: 9999px; box-shadow: var(--cer-relief);
+}
+html.ceramic-dark .ceramic-focus-bar { background: rgba(30,31,35,.9); color: #b9b9bf; }
+
+/* ---------- 灯箱 ---------- */
+.ceramic-lightbox {
+  position: fixed; inset: 0; z-index: 9850; background: rgba(10,11,14,.86);
+  display: none; align-items: center; justify-content: center; padding: 24px;
+}
+.ceramic-lightbox.show { display: flex; animation: cmIn .16s var(--cer-ease); }
+.ceramic-lightbox img { max-width: 92vw; max-height: 88vh; border-radius: 12px; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+.ceramic-lightbox .cl-close {
+  position: absolute; top: 18px; right: 20px; font-size: 20px; color: #fff;
+  background: rgba(255,255,255,.12); width: 38px; height: 38px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; border: none;
+}
+
+/* ---------- 骨架屏 ---------- */
+.ceramic-skeleton {
+  background: linear-gradient(90deg,#f1f1f3 25%,#fafafb 37%,#f1f1f3 63%);
+  background-size: 400% 100%;
+  animation: cerShimmer 1.3s ease-in-out infinite;
+  border-radius: 12px;
+}
+@keyframes cerShimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+
+/* ---------- 3D 倾斜 ---------- */
+.ceramic-tilt { transform-style: preserve-3d; transition: transform .18s var(--cer-ease); }
+
+/* ---------- 页脚署名 ---------- */
+.ceramic-powered {
+  font-size: 10.5px; color: #b3b3b9; letter-spacing: .2px; margin-top: 6px;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.ceramic-powered::before { content: '·'; opacity: .6; }
+
+/* ---------- 釉光扫过 ---------- */
+.ceramic-sheen { position: relative; overflow: hidden; }
+.ceramic-sheen::after {
+  content: ''; position: absolute; top: 0; left: -60%; width: 40%; height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent);
+  transform: translateX(0); pointer-events: none; opacity: 0;
+}
+.ceramic-sheen:hover::after { animation: cerSheen .9s var(--cer-ease); opacity: 1; }
+@keyframes cerSheen { from { left: -60%; } to { left: 130%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html.ceramic * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}

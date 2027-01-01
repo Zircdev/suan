@@ -1,0 +1,2 @@
+const t=async(u)=>{const c=new AbortController();const to=setTimeout(()=>c.abort(),25000);try{const r=await fetch(u,{signal:c.signal});const b=await r.text();console.log(u,'->',r.status,'len',b.length,'|',b.slice(0,200).replace(/\s+/g,' '));}catch(e){console.log(u,'ERR',e.message);}finally{clearTimeout(to);}};
+(async()=>{await t('https://instand.serveousercontent.com/api/site/config');await t('http://instand.serveousercontent.com/api/site/config');})();

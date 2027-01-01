@@ -1,0 +1,17 @@
+[36mStarting cloudflared tunnel to http://localhost:8080[0m
+node:internal/child_process:458
+    throw new ErrnoException(err, 'spawn');
+          ^
+
+Error: spawn EFTYPE
+    at ChildProcess.spawn (node:internal/child_process:458:11)
+    at spawn (node:child_process:813:9)
+    at startCloudflaredTunnel (file:///C:/Users/Administrator/AppData/Local/npm-cache/_npx/c628db61ff937621/node_modules/untun/dist/_chunks/cloudflared.mjs:107:16)
+    at startTunnel (file:///C:/Users/Administrator/AppData/Local/npm-cache/_npx/c628db61ff937621/node_modules/untun/dist/index.mjs:17:17)
+    at async file:///H:/New%20RuiHub/server/logs/ut-run.mjs:2:11 {
+  errno: -4028,
+  code: 'EFTYPE',
+  syscall: 'spawn'
+}
+
+Node.js v24.20.0

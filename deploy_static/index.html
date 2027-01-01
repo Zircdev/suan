@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Instand</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="css/motion.css">
+<script src="js/motion.js" defer></script>
+
+
+  <style>
+    * { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Noto Sans CJK SC', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'; }
+    @keyframes welcome-glow {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(167,139,250,0.4)); }
+      50% { filter: drop-shadow(0 0 20px rgba(251,191,36,0.6)) drop-shadow(0 0 30px rgba(239,68,68,0.3)) drop-shadow(0 0 40px rgba(59,130,246,0.3)); }
+    }
+    .welcome-firework { animation: welcome-glow 2s ease-in-out infinite; }
+    @keyframes firework-burst {
+      0% { transform: scale(0.8); opacity: 0; }
+      20% { transform: scale(1.1); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .welcome-firework-burst { animation: firework-burst 0.6s ease-out forwards; }
+    @keyframes gentleBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(6px); }
+    }
+    #fireworksCanvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 100; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+    /* ===== Mobile Responsive ===== */
+    @media(max-width:640px){
+      nav .max-w-6xl{flex-wrap:nowrap;gap:12px}
+      nav .flex.items-center.gap-8{gap:12px;flex:1;min-width:0}
+      nav .flex.items-center.gap-6{gap:12px;font-size:13px;overflow-x:auto;-webkit-overflow-scrolling:touch;flex-wrap:nowrap!important;scrollbar-width:none}
+      nav .flex.items-center.gap-6::-webkit-scrollbar{display:none}
+      main{padding-left:16px;padding-right:16px}
+      main .text-5xl{font-size:2.5rem}
+      .grid.grid-cols-3 a{padding:12px 8px}
+      .grid.grid-cols-3 span.text-2xl{font-size:1.5rem}
+      footer .max-w-6xl{flex-direction:column;gap:8px;text-align:center}
+    }
+    /* ===== 应用卡片 3D 效果（跟随鼠标） ===== */
+    .app-card-3d {
+      position: relative;
+      transform-style: preserve-3d;
+      transform: rotateX(0deg) rotateY(0deg) translateY(0);
+      transition: transform .15s ease-out, background-color .2s, border-color .2s, box-shadow .2s;
+      /* 轻微的 3D 立体感：多层阴影，近实远虚 */
+      box-shadow:
+        0 1px 1px rgba(0,0,0,.06),
+        0 4px 10px rgba(0,0,0,.06),
+        0 12px 24px rgba(0,0,0,.05);
+      will-change: transform;
+    }
+    .app-card-3d:hover {
+      box-shadow:
+        0 2px 2px rgba(0,0,0,.08),
+        0 8px 18px rgba(0,0,0,.08),
+        0 20px 40px rgba(0,0,0,.07);
+    }
+    /* 实色表面：把渐变光晕的中心遮住，卡片本体保持素色 */
+    .app-card-3d::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: inherit;
+      z-index: 1;
+    }
+    /* 卡片外圈彩色流动光晕：进一步收小 */
+    .app-card-3d::after {
+      content: "";
+      position: absolute;
+      inset: -3px;
+      border-radius: 16px;
+      z-index: 0;
+      background: linear-gradient(115deg, #8b5cf6, #3b82f6, #ec4899, #f97316, #e11d48, #8b5cf6);
+      background-size: 300% 300%;
+      filter: blur(4px);
+      opacity: 0;
+      transition: opacity .45s;
+      pointer-events: none;
+      animation: cardGlowFlow 5s linear infinite;
+    }
+    .app-card-3d:hover::after { opacity: .35; }
+    @keyframes cardGlowFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* ===== 快捷胶囊按钮 ===== */
+    .quick-apps{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:24px;flex-wrap:wrap}
+    .quick-app{opacity:0;transform:translateY(12px) scale(0.96);will-change:transform,opacity;transition:background-color .2s,color .2s,border-color .2s}
+    .quick-app.show{animation:quickAppIn .5s cubic-bezier(.22,1,.36,1) forwards}
+    .quick-app:nth-child(1).show{animation-delay:.1s}
+    .quick-app:nth-child(2).show{animation-delay:.18s}
+    .quick-app:nth-child(3).show{animation-delay:.26s}
+    .quick-app:nth-child(4).show{animation-delay:.34s}
+    @keyframes quickAppIn{from{opacity:0;transform:translateY(12px) scale(0.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+    @media(max-width:640px){.quick-apps{gap:8px}.quick-app{font-size:12px;padding:8px 14px}}
+  </style>
+  <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body class="min-h-screen bg-white text-gray-900 flex flex-col">
+
+  <!-- 统一顶部导航栏（由 site.js 渲染） -->
+  <div id="navContainer"></div>
+
+  <!-- 主内容区 -->
+  <main class="flex-1 flex flex-col items-center justify-center px-6 py-12">
+    <div class="text-center mb-10">
+      <h1 class="text-5xl font-medium tracking-tight text-gray-900">Instand</h1>
+    </div>
+
+    <div class="w-full max-w-2xl">
+      <div class="relative group">
+        <div class="absolute inset-0 bg-gradient-to-r from-violet-500/15 via-blue-500/12 via-emerald-500/15 via-amber-500/12 to-rose-500/15 rounded-2xl blur-lg opacity-0 group-focus-within:opacity-100 transition-opacity duration-500"></div>
+        <div class="relative flex items-center bg-gray-50 border border-gray-200 rounded-2xl overflow-visible focus-within:border-gray-300 focus-within:bg-white transition-all duration-300 shadow-sm">
+          <svg class="w-5 h-5 text-gray-400 ml-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+          <input id="searchInput" type="search" name="q" placeholder="你好" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" class="flex-1 bg-transparent px-4 py-4 text-sm text-gray-900 placeholder-gray-400 outline-none appearance-none" />
+          <div class="relative mr-2">
+            <button type="button" id="searchTypeBtn" onclick="toggleSearchMenu()" class="flex items-center gap-2 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors">
+              <span id="searchTypeText">对话</span>
+              <svg id="searchArrow" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+            </button>
+            <div id="searchTypeDropdown" class="hidden absolute right-0 top-full mt-2 w-40 bg-white rounded-xl shadow-xl border border-gray-200 py-2 z-[9999]">
+              <div onclick="setSearchType('chat')" class="flex items-center gap-2 px-4 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900 cursor-pointer">
+                <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg><span>对话</span>
+              </div>
+              <div onclick="setSearchType('image')" class="flex items-center gap-2 px-4 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900 cursor-pointer">
+                <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg><span>图片</span>
+              </div>
+              <div onclick="setSearchType('video')" class="flex items-center gap-2 px-4 py-3 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900 cursor-pointer">
+                <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg><span>视频</span>
+              </div>
+            </div>
+          </div>
+          <button id="searchBtn" class="mr-3 px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-xl hover:bg-gray-800 transition-colors">生成</button>
+        </div>
+      </div>
+      <!-- 快捷胶囊（模板：仅保留一个应用，可自行扩充） -->
+      <div id="quickApps" class="quick-apps">
+        <a href="/chat.html" class="quick-app px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-full hover:bg-gray-200 hover:text-gray-900 transition-colors border border-transparent hover:border-gray-200">聊天</a>
+        <a href="/ruiflow.html" class="quick-app px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-full hover:bg-gray-200 hover:text-gray-900 transition-colors border border-transparent hover:border-gray-200">论坛</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- 下滑箭头 -->
+  <div class="w-full flex justify-center pb-8">
+    <button id="slideDownBtn" onclick="toggleApps()" class="text-gray-400 hover:text-gray-600 transition-colors p-2">
+      <svg id="appsArrow" class="w-4 h-4 transition-transform duration-500" style="animation: gentleBounce 2s ease-in-out infinite;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+    </button>
+  </div>
+
+  <!-- 所有应用面板 -->
+  <div id="appsPanel" class="fixed inset-0 z-40 bg-white overflow-y-auto transform translate-y-full transition-transform duration-500 ease-in-out">
+    <div class="sticky top-0 bg-white/95 backdrop-blur z-10 border-b border-gray-100">
+      <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
+        <h2 class="text-lg font-semibold text-gray-900">所有应用</h2>
+        <button onclick="toggleApps()" class="flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors">
+          <svg id="appsCloseArrow" class="w-5 h-5 text-gray-500 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="max-w-5xl mx-auto px-6 py-10">
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        <a href="/chat.html" class="app-card-3d flex flex-col items-center p-5 bg-gray-50 hover:bg-gray-100 rounded-xl border border-gray-100 hover:border-gray-200 group">
+          <svg class="w-8 h-8 mb-2 text-gray-500 relative z-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+          <span class="text-sm font-medium text-gray-700 group-hover:text-gray-900 relative z-10">聊天</span>
+        </a>
+        <a href="/ruiflow.html" class="app-card-3d flex flex-col items-center p-5 bg-gray-50 hover:bg-gray-100 rounded-xl border border-gray-100 hover:border-gray-200 group">
+          <svg class="w-8 h-8 mb-2 text-gray-500 relative z-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z" /></svg>
+          <span class="text-sm font-medium text-gray-700 group-hover:text-gray-900 relative z-10">论坛</span>
+        </a>
+        <a href="/cloudgen.html" class="app-card-3d flex flex-col items-center p-5 bg-gray-50 hover:bg-gray-100 rounded-xl border border-gray-100 hover:border-gray-200 group">
+          <svg class="w-8 h-8 mb-2 text-gray-500 relative z-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 013 15z" /></svg>
+          <span class="text-sm font-medium text-gray-700 group-hover:text-gray-900 relative z-10">云生成</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <footer class="w-full px-6 py-4">
+    <div class="max-w-6xl mx-auto flex items-center justify-between text-xs text-gray-400">
+      <span>© 2026 Instand</span>
+      <div class="flex items-center gap-6">
+        <a href="https://github.com/RuiweihanHub" target="_blank" class="hover:text-gray-600 transition-colors">GitHub</a>
+        <a href="javascript:void(0)" class="hover:text-gray-600 transition-colors">Twitter</a>
+        <a href="javascript:void(0)" class="hover:text-gray-600 transition-colors">Email</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 烟花Canvas -->
+  <canvas id="fireworksCanvas"></canvas>
+
+  <!-- ==================== AI 结果面板 ==================== -->
+  <div id="aiResultPanel" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/20 backdrop-blur-sm" onclick="closeAIResult()"></div>
+    <div class="absolute right-0 top-0 bottom-0 w-full max-w-2xl bg-white shadow-2xl flex flex-col transform translate-x-full transition-transform duration-400" id="aiResultInner">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+        <div class="flex items-center gap-2">
+          <h2 id="aiResultTitle" class="text-lg font-semibold text-gray-900">AI 结果</h2>
+          <span id="aiResultStatus" class="text-xs text-gray-400"></span>
+        </div>
+        <button onclick="closeAIResult()" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors"><svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
+      </div>
+      <div id="aiResultContent" class="flex-1 overflow-y-auto p-6"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 登录弹窗 ==================== -->
+  <div id="loginModal" class="modal fixed inset-0 z-50 hidden items-center justify-center bg-black/30 backdrop-blur-sm p-4 sm:p-0">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm mx-auto overflow-hidden max-h-[90vh] overflow-y-auto">
+      <div class="p-6 border-b border-gray-100">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold text-gray-900">登录</h2>
+          <button data-close-modal="loginModal" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors"><svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
+        </div>
+      </div>
+      <form id="loginForm" class="p-6 space-y-4">
+        <div id="loginMsg" class="hidden p-3 bg-red-50 border border-red-100 rounded-lg text-sm text-red-600"></div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1.5">用户名 / UID</label>
+          <input id="loginAccount" type="text" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="请输入用户名或UID" class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-gray-300 focus:bg-white transition-colors" required />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1.5">密码</label>
+          <input id="loginPassword" type="password" name="password" autocomplete="current-password" placeholder="请输入密码" class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-gray-300 focus:bg-white transition-colors" required />
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-gray-900 text-white text-sm font-medium rounded-xl hover:bg-gray-800 disabled:opacity-50 transition-colors">登录</button>
+        <div class="text-center text-sm text-gray-500">
+          没有账号？<a href="/register.html" class="text-gray-900 hover:text-gray-700 font-medium">立即注册</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 用户系统前端逻辑 -->
+  <script src="/js/auth.js"></script>
+  <script src="/js/site.js"></script>
+<script src="/js/api-base.v2.js"></script>
+<script src="/js/static-preview.v2.js"></script>
+
+  <script>
+    // 渲染统一顶部栏
+    if (typeof renderNav === 'function') renderNav();
+  </script>
+
+  <!-- 欢迎弹窗（模板：仅保留欢迎动效，已移除注册引导） -->
+  <div id="welcomeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/30 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden relative z-[60]">
+      <div class="p-6 text-center border-b border-gray-100">
+        <svg class="welcome-firework welcome-firework-burst w-14 h-14 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <!-- 多芒星光 -->
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z" fill="currentColor" stroke="none"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 13l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9.9-2.4z" fill="currentColor" stroke="none"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7.7-1.9z" fill="currentColor" stroke="none"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 16l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6.6-1.7z" fill="currentColor" stroke="none"/>
+        </svg>
+        <h2 class="text-lg font-semibold text-gray-900 mt-2">欢迎来到 Instand~</h2>
+        <p class="text-sm text-gray-500 mt-2">这是一套界面展示模板</p>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-sm text-gray-600">保留了首页界面、快捷胶囊与首次访问烟花动效。业务功能已移除，可在此基础上自由接入你自己的功能。</p>
+        <div class="flex gap-3">
+          <button onclick="closeAnnouncement()" class="flex-1 py-2.5 bg-gray-100 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-200 transition-colors">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== 搜索类型下拉（纯界面展示，不执行实际搜索） ====================
+    let searchMenuOpen = false;
+    const searchTypeNames = { 'chat': '对话', 'image': '图片', 'video': '视频' };
+
+    function toggleSearchMenu() {
+      searchMenuOpen = !searchMenuOpen;
+      var dropdown = document.getElementById('searchTypeDropdown');
+      var arrow = document.getElementById('searchArrow');
+      if (searchMenuOpen) {
+        dropdown.classList.remove('hidden');
+        arrow.style.transform = 'rotate(180deg)';
+      } else {
+        dropdown.classList.add('hidden');
+        arrow.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    document.addEventListener('click', function(e) {
+      var btn = document.getElementById('searchTypeBtn');
+      if (btn && !btn.contains(e.target)) {
+        searchMenuOpen = false;
+        document.getElementById('searchTypeDropdown').classList.add('hidden');
+        document.getElementById('searchArrow').style.transform = 'rotate(0deg)';
+      }
+    });
+
+    function setSearchType(type) {
+      document.getElementById('searchTypeText').textContent = searchTypeNames[type];
+      searchMenuOpen = false;
+      document.getElementById('searchTypeDropdown').classList.add('hidden');
+      document.getElementById('searchArrow').style.transform = 'rotate(0deg)';
+      var placeholders = {
+        'chat': '和 AI 聊聊任何事...',
+        'image': '描述你想生成的图片...',
+        'video': '描述你想生成的视频...'
+      };
+      document.getElementById('searchInput').placeholder = placeholders[type];
+    }
+
+    // ==================== 应用面板展开/收起 ====================
+    var appsPanelOpen = false;
+    function toggleApps() {
+      var panel = document.getElementById('appsPanel');
+      var arrow = document.getElementById('appsArrow');
+      appsPanelOpen = !appsPanelOpen;
+      if (appsPanelOpen) {
+        panel.classList.remove('translate-y-full');
+        panel.classList.add('translate-y-0');
+        if (arrow) arrow.style.transform = 'rotate(180deg)';
+      } else {
+        panel.classList.add('translate-y-full');
+        panel.classList.remove('translate-y-0');
+        if (arrow) arrow.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    // ==================== 应用卡片跟随鼠标 3D ====================
+    (function () {
+      var panel = document.getElementById('appsPanel');
+      if (!panel) return;
+
+      function setTilt(el, rx, ry) {
+        el.style.transform = 'rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)';
+      }
+
+      panel.addEventListener('mousemove', function (e) {
+        var card = e.target.closest('.app-card-3d');
+        if (!card) return;
+        var rect = card.getBoundingClientRect();
+        var px = (e.clientX - rect.left) / rect.width;   // 0~1
+        var py = (e.clientY - rect.top) / rect.height;   // 0~1
+        var rx = (0.5 - py) * 8;   // 上下翻转 ±8°
+        var ry = (px - 0.5) * 10;  // 左右翻转 ±10°，位移克制
+        setTilt(card, rx.toFixed(2), ry.toFixed(2));
+      });
+
+      panel.addEventListener('mouseleave', function (e) {
+        var card = e.target.closest && e.target.closest('.app-card-3d');
+        // 离开面板时统一归位
+        panel.querySelectorAll('.app-card-3d').forEach(function (el) {
+          setTilt(el, 0, 0);
+        });
+      });
+    })();
+
+    // ==================== 烟花动画 ====================
+    var fwCanvas, fwCtx, fwParticles = [], fwAnimationId = null;
+
+    var fwResizeBound = false;
+    function initFireworks() {
+      if (!fwCanvas) fwCanvas = document.getElementById('fireworksCanvas');
+      if (!fwCanvas) return;
+      if (!fwCtx) fwCtx = fwCanvas.getContext('2d');
+      resizeFireworksCanvas();
+      if (!fwResizeBound) { window.addEventListener('resize', resizeFireworksCanvas); fwResizeBound = true; }
+    }
+
+    function resizeFireworksCanvas() {
+      if (!fwCanvas) return;
+      fwCanvas.width = window.innerWidth;
+      fwCanvas.height = window.innerHeight;
+    }
+
+    var FW_MAX_PARTICLES = 300;   // 粒子数上限，避免长时间停留后内存累积
+    function createFirework(x, y) {
+      var colors = ['#FF6B6B','#4ECDC4','#FFE66D','#EC4899','#F472B6','#60A5FA','#34D399','#FBBF24'];
+      var color = colors[Math.floor(Math.random() * colors.length)];
+      var count = 60 + Math.floor(Math.random() * 41);
+      if (fwParticles.length > FW_MAX_PARTICLES) {
+        fwParticles.splice(0, fwParticles.length - FW_MAX_PARTICLES);
+      }
+      for (var i = 0; i < count; i++) {
+        var angle = (Math.PI * 2 / count) * i;
+        var speed = 2 + Math.random() * 3;
+        fwParticles.push({
+          x: x, y: y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          color: color,
+          size: 1.5 + Math.random() * 2,
+          decay: 0.008 + Math.random() * 0.015,
+          gravity: 0.02
+        });
+      }
+    }
+
+    var FW_FRAME_MS = 33;      // 约 30fps，降低渲染进程占用
+    var fwLastFrame = 0;
+    function animateFireworks(now) {
+      if (!fwCtx) return;
+      if (document.hidden) { fwAnimationId = requestAnimationFrame(animateFireworks); return; }
+      if (now && (now - fwLastFrame) < FW_FRAME_MS) { fwAnimationId = requestAnimationFrame(animateFireworks); return; }
+      fwLastFrame = now || 0;
+      fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+      for (var i = fwParticles.length - 1; i >= 0; i--) {
+        var p = fwParticles[i];
+        p.vx *= 0.98;
+        p.vy *= 0.98;
+        p.vy += p.gravity;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= p.decay;
+        if (p.alpha <= 0) {
+          fwParticles.splice(i, 1);
+          continue;
+        }
+        fwCtx.beginPath();
+        fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        fwCtx.fillStyle = p.color;
+        fwCtx.globalAlpha = p.alpha;
+        fwCtx.fill();
+      }
+      fwCtx.globalAlpha = 1;
+      fwAnimationId = requestAnimationFrame(animateFireworks);
+    }
+
+    var fwInterval = null;
+    function startFireworks() {
+      initFireworks();
+      if (fwInterval || fwAnimationId) return;
+      animateFireworks();
+      createFirework(fwCanvas.width * 0.3, fwCanvas.height * 0.3);
+      createFirework(fwCanvas.width * 0.7, fwCanvas.height * 0.25);
+      createFirework(fwCanvas.width * 0.5, fwCanvas.height * 0.4);
+      setTimeout(function() { createFirework(fwCanvas.width * 0.2, fwCanvas.height * 0.5); }, 400);
+      setTimeout(function() { createFirework(fwCanvas.width * 0.8, fwCanvas.height * 0.45); }, 600);
+      fwInterval = setInterval(function() {
+        if (document.hidden) return;
+        var x = Math.random() * fwCanvas.width;
+        var y = Math.random() * fwCanvas.height * 0.6;
+        createFirework(x, y);
+      }, 1200);
+    }
+
+    function stopFireworks() {
+      if (fwInterval) { clearInterval(fwInterval); fwInterval = null; }
+      if (fwAnimationId) { cancelAnimationFrame(fwAnimationId); fwAnimationId = null; }
+      fwParticles = [];
+      if (fwCtx && fwCanvas) { try { fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height); } catch (e) {} }
+      if (fwCanvas) { fwCanvas.width = 0; fwCanvas.height = 0; }
+    }
+
+    // ==================== 首次访问欢迎弹窗 + 烟花 ====================
+    function closeAnnouncement() {
+      document.getElementById('welcomeModal').classList.add('hidden');
+      document.getElementById('welcomeModal').classList.remove('flex');
+      stopFireworks();
+    }
+
+    function showWelcomeModal() {
+      const hasVisited = localStorage.getItem('rui_has_visited');
+      if (!hasVisited) {
+        localStorage.setItem('rui_has_visited', 'true');
+        const modal = document.getElementById('welcomeModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(startFireworks, 100);
+      }
+    }
+    setTimeout(showWelcomeModal, 300);
+  </script>
+
+  <script>
+    // 快捷胶囊依次浮现动画
+    (function(){
+      function showQuickApps(){
+        const items=document.querySelectorAll('.quick-app');
+        items.forEach((item,i)=>{setTimeout(()=>item.classList.add('show'),80+i*80);});
+      }
+      if(document.readyState==='complete'||document.readyState==='interactive'){showQuickApps();}
+      else{window.addEventListener('DOMContentLoaded',showQuickApps);}
+    })();
+  </script>
+
+  <!-- ==================== 每日打卡弹窗 ==================== -->
+  <div id="checkinModal" class="fixed top-0 right-0 z-[80] m-4 sm:m-6 w-64 translate-x-[120%] opacity-0 transition-all duration-500 ease-out">
+    <div class="bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden">
+      <!-- 打卡前视图 -->
+      <div id="checkinBefore">
+        <!-- 头部淡彩渐变（实时变换，柔和且淡，黑字） -->
+        <div class="checkin-tint px-6 pt-6 pb-8 text-center relative">
+          <div class="absolute top-3 right-3">
+            <button onclick="closeCheckin()" class="w-7 h-7 flex items-center justify-center rounded-full bg-black/5 text-gray-500 hover:bg-black/10 transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
+          </div>
+          <div class="text-gray-900 text-[44px] font-bold leading-none tracking-wide" id="checkinDayNum">01</div>
+          <div class="text-gray-600 text-xs mt-2 tracking-wide" id="checkinLunarText">今日农历</div>
+        </div>
+        <div class="px-6 py-5 text-center">
+          <p class="text-sm text-gray-600 mb-4">新的一天，打个卡吧！</p>
+          <button id="checkinBtn" onclick="doCheckin()"
+                  class="w-full py-2.5 bg-gray-900 text-white text-sm font-semibold rounded-xl hover:bg-gray-700 active:scale-95 transition-all duration-200">
+            打卡
+          </button>
+        </div>
+      </div>
+      <!-- 打卡后视图 -->
+      <div id="checkinAfter" class="hidden">
+        <div class="checkin-tint px-6 pt-6 pb-8 text-center relative">
+          <div class="absolute top-3 right-3">
+            <button onclick="closeCheckin()" class="w-7 h-7 flex items-center justify-center rounded-full bg-black/5 text-gray-500 hover:bg-black/10 transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
+          </div>
+          <div class="text-gray-600 text-xs tracking-widest mb-1">今日运势</div>
+          <div id="fortuneTitle" class="text-gray-900 text-3xl font-bold tracking-widest
+                animate-[fortunePop_.6s_cubic-bezier(.34,1.56,.64,1)]">中吉</div>
+        </div>
+        <div class="px-6 py-5 text-center">
+          <p id="checkinOrderText" class="text-xs text-gray-500 mb-3">您是今天第 1 位打卡的</p>
+          <p id="checkinQuote" class="text-sm text-gray-700 leading-relaxed"></p>
+          <div class="mt-3 space-y-1">
+            <p id="checkinEC" class="text-sm text-amber-600 font-medium">+10 EquaCoin</p>
+            <p id="checkinLuck" class="text-xs text-gray-500">幸运值: 723</p>
+          </div>
+          <button id="checkinDoneBtn" disabled
+                  class="mt-4 w-full py-2.5 bg-gray-100 text-gray-500 text-sm font-semibold rounded-xl cursor-default">
+            <svg class="w-4 h-4 inline-block mr-1 align-[-2px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>已打卡
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    @keyframes fortunePop {
+      0% { transform: scale(0.3); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    /* 签到弹窗顶部：实时变换的淡彩色（低饱和柔和渐变，缓慢循环） */
+    .checkin-tint {
+      background: linear-gradient(135deg, #fde68a, #fbcfe8, #bfdbfe, #a7f3d0, #fde68a);
+      background-size: 400% 400%;
+      animation: tintFlow 12s ease-in-out infinite;
+    }
+    @keyframes tintFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+  </style>
+
+  <script>
+    // ==================== 每日打卡弹窗逻辑 ====================
+    (function () {
+      // ---- 农历计算（1900-2100 通用算法）----
+      var lunarInfo = [0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b5a0,0x195a6,0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x055c0,0x0ab60,0x096d5,0x092e0,0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,0x14b63];
+      var lunarMonthCn = ['正','二','三','四','五','六','七','八','九','十','冬','腊'];
+      var lunarDayCn = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+
+      function lunar(date) {
+        var d = new Date(date); d.setHours(0,0,0,0);
+        var base = new Date(1900,0,31); base.setHours(0,0,0,0);
+        var offset = Math.floor((d - base) / 86400000);
+        var i, temp = 0;
+        for (i = 1900; i < 2101 && offset > 0; i++) {
+          temp = lYearDays(i);
+          offset -= temp;
+        }
+        if (offset < 0) { offset += temp; i--; }
+        var year = i;
+        var leap = leapMonth(i);
+        var isLeap = false;
+        for (var j = 1; j < 13 && offset > 0; j++) {
+          if (leap > 0 && j === (leap + 1) && !isLeap) { --j; isLeap = true; temp = leapDays(year); }
+          else { temp = monthDays(year, j); }
+          if (isLeap && j === (leap + 1)) isLeap = false;
+          offset -= temp;
+        }
+        if (offset === 0 && leap > 0 && j === leap + 1) {
+          if (isLeap) { isLeap = false; } else { isLeap = true; --j; }
+        }
+        if (offset < 0) { offset += temp; --j; }
+        var month = j;
+        var day = offset + 1;
+        var mstr = (isLeap ? '闰' : '') + lunarMonthCn[month - 1] + '月';
+        return mstr + lunarDayCn[day - 1];
+      }
+      function lYearDays(y) {
+        var sum = 348;
+        for (var i = 0x8000; i > 0x8; i >>= 1) sum += (lunarInfo[y - 1900] & i) ? 1 : 0;
+        return sum + leapDays(y);
+      }
+      function leapMonth(y) { return lunarInfo[y - 1900] & 0xf; }
+      function leapDays(y) { return leapMonth(y) ? ((lunarInfo[y - 1900] & 0x10000) ? 30 : 29) : 0; }
+      function monthDays(y, m) { return (lunarInfo[y - 1900] & (0x10000 >> m)) ? 30 : 29; }
+
+      // ---- 运势数据（按权重）----
+      var fortunes = [
+        { name: '大吉', weight: 10, quotes: ['天生我材必有用，今天存款必倍增。\n——李白（改）'] },
+        { name: '上吉', weight: 15, quotes: ['春风得意马蹄疾，今天下班走得急。\n——孟郊（改）'] },
+        { name: '中吉', weight: 20, quotes: ['采菊东篱下，悠然发工资。\n——陶渊明（改）'] },
+        { name: '小吉', weight: 15, quotes: ['会当凌绝顶，奶茶加珍珠。\n——杜甫（改）'] },
+        { name: '末吉', weight: 10, quotes: ['莫愁前路无知己，手机没电也没你。\n——高适（改）'] },
+        { name: '凶', weight: 10, quotes: ['山重水复疑无路，外卖迟到两小时。\n——陆游（改）'] },
+        { name: '大凶', weight: 10, quotes: ['无边落木萧萧下，周一闹钟响三遍。\n——杜甫（改）'] },
+        { name: '宜躺平', weight: 10, quotes: ['稻花香里说丰年，不如沙发躺一天。\n——辛弃疾（改）'] }
+      ];
+      // 按权重累积随机
+      function randomFortune() {
+        var total = fortunes.reduce(function (s, f) { return s + f.weight; }, 0);
+        var r = Math.floor(Math.random() * total);
+        var acc = 0;
+        for (var i = 0; i < fortunes.length; i++) {
+          acc += fortunes[i].weight;
+          if (r < acc) return fortunes[i];
+        }
+        return fortunes[fortunes.length - 1];
+      }
+
+      // ---- 弹窗控制 ----
+      var modal = document.getElementById('checkinModal');
+      var dayNumEl = document.getElementById('checkinDayNum');
+      var lunarEl = document.getElementById('checkinLunarText');
+      var beforeEl = document.getElementById('checkinBefore');
+      var afterEl = document.getElementById('checkinAfter');
+      var btn = document.getElementById('checkinBtn');
+      var shown = false;
+
+      function getUser() {
+        try { return JSON.parse(sessionStorage.getItem('rui_user_object') || 'null'); } catch (e) { return null; }
+      }
+      function pad2(n) { return String(n).padStart(2, '0'); }
+
+      // 初始化日期显示（无论是否打卡都显示正确日期）
+      function initDate() {
+        var now = new Date();
+        dayNumEl.textContent = pad2(now.getDate());
+        lunarEl.textContent = '农历 ' + lunar(now);
+      }
+
+      // 检查打卡状态并决定是否弹出
+      async function tryShowCheckin() {
+        var u = getUser();
+        if (!u) return;
+        initDate();
+        try {
+          var userRes = await fetch('/api/user?username=' + encodeURIComponent(u.username));
+          var userData = await userRes.json();
+          if (userData.success && userData.user) {
+            sessionStorage.setItem('rui_user_object', JSON.stringify(userData.user));
+          }
+        } catch (e) {}
+        try {
+          var res = await fetch('/api/checkin/status?username=' + encodeURIComponent(u.username));
+          var data = await res.json();
+          if (!data.success) return;
+          if (data.checked) {
+            return;
+          }
+          setTimeout(showModal, 1200);
+        } catch (e) {}
+      }
+
+      function showModal() {
+        if (shown) return;
+        shown = true;
+        beforeEl.classList.remove('hidden');
+        afterEl.classList.add('hidden');
+        modal.classList.remove('translate-x-[120%]', 'opacity-0');
+        modal.classList.add('translate-x-0', 'opacity-100');
+      }
+
+      function closeCheckin() {
+        modal.classList.add('translate-x-[120%]', 'opacity-0');
+        modal.classList.remove('translate-x-0', 'opacity-100');
+        setTimeout(function () { shown = false; }, 500);
+      }
+      window.closeCheckin = closeCheckin;
+
+      // ---- 打卡 ----
+      window.doCheckin = async function () {
+        var u = getUser();
+        if (!u) return;
+        btn.disabled = true; btn.textContent = '打卡中...';
+        try {
+          var res = await fetch('/api/checkin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: u.username })
+          });
+          var data = await res.json();
+          if (!data.success) { btn.disabled = false; btn.textContent = '打卡'; return; }
+          if (data.user) {
+            sessionStorage.setItem('rui_user_object', JSON.stringify(data.user));
+          }
+          beforeEl.classList.add('hidden');
+          afterEl.classList.remove('hidden');
+          var f = randomFortune();
+          var fortEl = document.getElementById('fortuneTitle');
+          fortEl.textContent = f.name;
+          fortEl.style.animation = 'none';
+          void fortEl.offsetWidth;
+          fortEl.style.animation = '';
+          document.getElementById('checkinOrderText').textContent = '您是今天第 ' + data.order + ' 位打卡的';
+          document.getElementById('checkinQuote').textContent = f.quotes[0];
+          if (data.ecEarned !== undefined) {
+            document.getElementById('checkinEC').textContent = '+' + data.ecEarned + ' EquaCoin';
+          }
+          if (data.luck !== undefined) {
+            document.getElementById('checkinLuck').textContent = '幸运值: ' + data.luck;
+          }
+        } catch (e) {
+          btn.disabled = false; btn.textContent = '打卡';
+        }
+      };
+
+      // 页面加载后尝试弹出
+      tryShowCheckin();
+    })();
+  </script>
+
+  <script>
+    // ==================== AI 搜索功能 ====================
+    const AI_CONFIG = {
+      get apiKey() { return localStorage.getItem('zhipu_api_key') || ''; },
+      setApiKey(v) { localStorage.setItem('zhipu_api_key', v); }
+    };
+    const AI_ENDPOINTS = {
+      chat: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+      image: 'https://open.bigmodel.cn/api/paas/v4/images/generations',
+      video: 'https://open.bigmodel.cn/api/paas/v4/videos/generations'
+    };
+    const AI_MODELS = {
+      chat: 'GLM-4-Flash',
+      image: 'CogView-3-Flash',
+      video: 'CogVideoX-Flash'
+    };
+    let currentSearchType = 'chat';
+
+
+    function setSearchType(type) {
+      currentSearchType = type;
+      const el = document.getElementById('searchTypeText');
+      if (el) el.textContent = searchTypeNames[type];
+      searchMenuOpen = false;
+      const dropdown = document.getElementById('searchTypeDropdown');
+      if (dropdown) dropdown.classList.add('hidden');
+      const arrow = document.getElementById('searchArrow');
+      if (arrow) arrow.style.transform = 'rotate(0deg)';
+      const placeholders = {
+        'chat': '和 AI 聊聊任何事...',
+        'image': '描述你想生成的图片...',
+        'video': '描述你想生成的视频...'
+      };
+      const input = document.getElementById('searchInput');
+      if (input) input.placeholder = placeholders[type];
+    }
+
+    function showAIResult(title) {
+      document.getElementById('aiResultTitle').textContent = title;
+      document.getElementById('aiResultContent').innerHTML = '';
+      document.getElementById('aiResultStatus').textContent = '';
+      document.getElementById('aiResultPanel').classList.remove('hidden');
+      requestAnimationFrame(() => {
+        document.getElementById('aiResultInner').classList.remove('translate-x-full');
+      });
+    }
+    function closeAIResult() {
+      document.getElementById('aiResultInner').classList.add('translate-x-full');
+      setTimeout(() => { document.getElementById('aiResultPanel').classList.add('hidden'); }, 400);
+    }
+    function setAIStatus(text) {
+      document.getElementById('aiResultStatus').textContent = text;
+    }
+    function appendAIResult(html) {
+      const c = document.getElementById('aiResultContent');
+      if (c) c.insertAdjacentHTML('beforeend', html);
+    }
+
+    function callAI() {
+      const input = document.getElementById('searchInput');
+      const query = input.value.trim();
+      const type = currentSearchType;
+      if (!query) { input.focus(); return; }
+
+      const params = new URLSearchParams({
+        q: query,
+        mode: type
+      });
+      window.location.href = '/ai.html?' + params.toString();
+    }
+
+    async function handleChat(query) {
+      showAIResult('AI 对话');
+      setAIStatus('思考中...');
+      appendAIResult('<div class="mb-4"><div class="inline-block px-3 py-2 bg-gray-100 rounded-xl text-sm text-gray-800">' + escapeHtml(query) + '</div></div>');
+      
+      const res = await fetch(AI_ENDPOINTS.chat, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + AI_CONFIG.apiKey
+        },
+        body: JSON.stringify({
+          model: AI_MODELS.chat,
+          messages: [{ role: 'user', content: query }],
+          stream: false
+        })
+      });
+
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const reply = (data.choices && data.choices[0] && data.choices[0].message) ? data.choices[0].message.content : '无返回';
+      setAIStatus('完成');
+      appendAIResult('<div class="flex justify-start"><div class="max-w-full px-4 py-3 bg-blue-50 rounded-xl text-sm text-gray-800 whitespace-pre-wrap">' + escapeHtml(reply) + '</div></div>');
+    }
+
+    async function handleImage(query) {
+      showAIResult('AI 图片生成');
+      setAIStatus('生成中...');
+
+      const res = await fetch(AI_ENDPOINTS.image, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + AI_CONFIG.apiKey
+        },
+        body: JSON.stringify({
+          model: AI_MODELS.image,
+          prompt: query,
+          size: '1024x1024'
+        })
+      });
+
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      setAIStatus('完成');
+      
+      let imgHtml = '';
+      if (data.data && Array.isArray(data.data)) {
+        data.data.forEach(item => {
+          if (item.url) {
+            imgHtml += '<div class="mb-4"><img src="' + item.url + '" class="max-w-full rounded-xl shadow-sm" alt="AI generated" /></div>';
+          } else if (item.b64_image) {
+            imgHtml += '<div class="mb-4"><img src="data:image/png;base64,' + item.b64_image + '" class="max-w-full rounded-xl shadow-sm" alt="AI generated" /></div>';
+          }
+        });
+      }
+      if (!imgHtml) imgHtml = '<p class="text-gray-500 text-sm">未返回图片</p>';
+      appendAIResult(imgHtml);
+    }
+
+    async function handleVideo(query) {
+      showAIResult('AI 视频生成');
+      setAIStatus('提交中...');
+
+      const submitRes = await fetch(AI_ENDPOINTS.video, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + AI_CONFIG.apiKey
+        },
+        body: JSON.stringify({
+          model: AI_MODELS.video,
+          prompt: query
+        })
+      });
+
+      if (!submitRes.ok) throw new Error('HTTP ' + submitRes.status);
+      const submitData = await submitRes.json();
+      const taskId = submitData.id;
+      if (!taskId) throw new Error('未获取到任务 ID');
+
+      setAIStatus('视频生成中... (0%)');
+      appendAIResult('<p class="text-sm text-gray-600 mb-2">任务已提交，正在生成视频，请稍候...</p>');
+
+      const pollInterval = 3000;
+      const maxPolls = 60;
+      for (let i = 0; i < maxPolls; i++) {
+        await new Promise(r => setTimeout(r, pollInterval));
+        const resultRes = await fetch('https://open.bigmodel.cn/api/paas/v4/async-result/' + taskId, {
+          method: 'GET',
+          headers: { 'Authorization': 'Bearer ' + AI_CONFIG.apiKey }
+        });
+        if (!resultRes.ok) continue;
+        const resultData = await resultRes.json();
+        const taskStatus = resultData.task_status || resultData.status;
+        
+        if (taskStatus === 'SUCCESS') {
+          setAIStatus('完成');
+          const videoUrl = resultData.video_url || (resultData.data && resultData.data[0] && resultData.data[0].video_url);
+          if (videoUrl) {
+            appendAIResult('<div class="mb-4"><video src="' + videoUrl + '" controls class="max-w-full rounded-xl shadow-sm"></video></div>');
+          } else {
+            appendAIResult('<p class="text-gray-500 text-sm">视频已生成，但未能获取到播放地址</p>');
+          }
+          return;
+        } else if (taskStatus === 'FAILED') {
+          setAIStatus('失败');
+          throw new Error('视频生成失败');
+        } else {
+          setAIStatus('视频生成中... (' + (i * pollInterval / 1000) + 's)');
+        }
+      }
+      setAIStatus('超时');
+      throw new Error('视频生成超时，请稍后查询任务 ID：' + taskId);
+    }
+
+    function escapeHtml(s) {
+      const d = document.createElement('div');
+      d.textContent = s == null ? '' : String(s);
+      return d.innerHTML;
+    }
+
+    document.getElementById('searchBtn').addEventListener('click', callAI);
+    document.getElementById('searchInput').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        callAI();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+{
+  "groups": [
+    {
+      "id": 1797859403877001,
+      "name": "曼巴集团",
+      "desc": "曼巴集团：物流、代肘、香炉三位一体。",
+      "lead": "Wispy",
+      "createdAt": "2026-12-21T13:23:23.876Z",
+      "kind": "商业",
+      "updatedAt": "2026-12-21T13:51:47.143Z",
+      "template": "proxy",
+      "templateUpdatedAt": "2026-12-21T13:51:47.164Z"
+    }
+  ],
+  "services": [
+    {
+      "id": 1797859823665001,
+      "title": "送走别人的笔袋",
+      "icon": "🛠️",
+      "price": 100,
+      "template": "proxy",
+      "fields": {
+        "owner": "陶鸡",
+        "goods": "笔袋",
+        "to": "一根葱仓库",
+        "note": ""
+      },
+      "desc": "",
+      "lead": "Wispy",
+      "group": 1797859403877001,
+      "official": false,
+      "createdAt": "2026-12-21T13:30:23.665Z"
+    },
+    {
+      "id": 1797859403877002,
+      "title": "曼巴物流",
+      "icon": "📦",
+      "price": 10,
+      "template": "logistics",
+      "fields": {
+        "owner": "谁的货都运",
+        "goods": "泡面 / 显卡 / 心意",
+        "to": "曼巴仓库",
+        "note": "同城当日达"
+      },
+      "desc": "",
+      "lead": "Wispy",
+      "group": 1797859403877001,
+      "official": true,
+      "createdAt": "2026-12-21T13:23:23.876Z"
+    },
+    {
+      "id": 1797859403877003,
+      "title": "曼巴代肘",
+      "icon": "🐍",
+      "price": 15,
+      "template": "proxy",
+      "fields": {
+        "whoFor": "你指定的任意一位好友",
+        "what": "替他挨一次肘击",
+        "how": "先喊口号再出肘",
+        "note": "一击即止，概不还手"
+      },
+      "desc": "",
+      "lead": "Wispy",
+      "group": 1797859403877001,
+      "official": true,
+      "createdAt": "2026-12-21T13:23:23.876Z"
+    },
+    {
+      "id": 1797859403877004,
+      "title": "曼巴香炉",
+      "icon": "🔥",
+      "price": 5,
+      "template": "lottery",
+      "fields": {
+        "prize": "香炉一炷",
+        "rule": "抽中即赠 5 EC",
+        "note": "每日限一次"
+      },
+      "desc": "",
+      "lead": "Wispy",
+      "group": 1797859403877001,
+      "official": true,
+      "createdAt": "2026-12-21T13:23:23.876Z"
+    },
+    {
+      "id": 1797859403877005,
+      "title": "至尊按摩",
+      "icon": "💆",
+      "price": 30,
+      "template": "proxy",
+      "fields": {
+        "whoFor": "你",
+        "what": "至尊肩背放松",
+        "how": "手法稳、时间长",
+        "note": "预约制，需提前一天"
+      },
+      "desc": "",
+      "lead": "Zircdev",
+      "group": null,
+      "official": true,
+      "createdAt": "2026-12-21T13:23:23.876Z"
+    }
+  ],
+  "bookings": [
+    {
+      "id": 1797859531974001,
+      "serviceId": 1797859403877005,
+      "serviceTitle": "至尊按摩",
+      "icon": "💆",
+      "price": 30,
+      "booker": "Zircdev",
+      "target": "Wispy",
+      "lead": "Zircdev",
+      "note": "按死",
+      "status": "done",
+      "createdAt": "2026-12-21T13:25:31.974Z",
+      "finishedAt": "2026-12-21T13:48:20.107Z"
+    }
+  ]
+}

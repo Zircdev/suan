@@ -1,0 +1,12 @@
+{
+  "name": "instand-backend",
+  "version": "1.0.0",
+  "description": "Instand 后端云函数（零第三方依赖）",
+  "main": "edgeone-function/index.js",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node ../server/server.js"
+  },
+  "dependencies": {}
+}
