@@ -1,0 +1,5 @@
+{
+"name": "suan",
+"entry": "./analyze.js",
+"installCommand": "npm install"
+}
