@@ -1,2 +1,0 @@
-const t=async(u)=>{try{const c=new AbortController();const to=setTimeout(()=>c.abort(),15000);const r=await fetch(u,{signal:c.signal});const b=await r.text();console.log(String(r.status).padEnd(4),u,'len',b.length);clearTimeout(to);}catch(e){console.log('ERR ',u,e.message);}};
-(async()=>{await t('http://127.0.0.1:8080/api/site/config');await t('https://instand.serveousercontent.com/api/finance/list?username=Zircdev');})();
