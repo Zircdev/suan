@@ -294,37 +294,16 @@ function applyUserStyle(el, user) {
   el.insertAdjacentHTML('beforeend', levelBadgeHtml(user.level));
 }
 
-// ---------- 右侧抽屉（论坛 / 学习等次级入口） ----------
+// ---------- 移动端顶部栏样式 ----------
 function ensureDrawerStyle() {
   if (document.getElementById('siteDrawerStyle')) return;
   const st = document.createElement('style');
   st.id = 'siteDrawerStyle';
   st.textContent = [
-    '.site-drawer-btn{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:none;background:none;border-radius:8px;color:#6b7280;cursor:pointer;transition:background .15s,color .15s}',
-    '.site-drawer-btn:hover{background:#f3f4f6;color:#111827}',
-    '.site-drawer{position:fixed;top:0;right:0;bottom:0;width:280px;max-width:82vw;background:#fff;z-index:120;transform:translateX(100%);transition:transform .32s cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column;box-shadow:-10px 0 34px rgba(0,0,0,.07)}',
-    '.site-drawer.open{transform:none}',
-    '.site-drawer-mask{position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:110;opacity:0;pointer-events:none;transition:opacity .32s}',
-    '.site-drawer-mask.open{opacity:1;pointer-events:auto}',
-    '.site-drawer-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid #f3f4f4}',
-    '.site-drawer-title{font-size:14px;font-weight:600;color:#111827}',
-    '.site-drawer-close{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border:none;background:none;border-radius:8px;cursor:pointer;color:#9ca3af;transition:background .15s,color .15s}',
-    '.site-drawer-close:hover{background:#f3f4f6;color:#111827}',
-    '.site-drawer-body{padding:10px 12px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}',
-    '.site-drawer-link{display:flex;flex-direction:column;gap:3px;padding:11px 12px;border-radius:10px;text-decoration:none;transition:background .15s}',
-    '.site-drawer-link:hover{background:#f7f7f7}',
-    '.site-drawer-link .dl-t{font-size:14px;font-weight:500;color:#111827}',
-    '.site-drawer-link .dl-d{font-size:11px;color:#9ca3af}',
-    '/* ===== 移动端顶部栏 ===== */',
     '@media(max-width:768px){',
     '  nav{padding:10px 14px!important}',
     '  nav .max-w-6xl{gap:10px}',
-    '  nav .flex.items-center.gap-8{gap:10px;flex:1;min-width:0}',
-    '  nav .flex.items-center.gap-6{gap:12px;font-size:13px;overflow-x:auto;-webkit-overflow-scrolling:touch;flex-wrap:nowrap!important;scrollbar-width:none}',
-    '  nav .flex.items-center.gap-6::-webkit-scrollbar{display:none}',
-    '  nav .flex.items-center.gap-6 a{white-space:nowrap;padding:6px 2px}',
     '  nav a.text-xl{font-size:18px}',
-    '  .site-drawer-btn{width:36px;height:36px}',
     '  #authArea button,#authArea a,#userMenuBtn{padding:8px 10px!important;font-size:12px!important}',
     '  #userMenuBtn .w-7{width:28px;height:28px}',
     '  #userDropdown{width:210px}',
@@ -332,45 +311,12 @@ function ensureDrawerStyle() {
   ].join('');
   document.head.appendChild(st);
 }
-function closeDrawer() {
-  const d = document.getElementById('siteDrawer');
-  const m = document.getElementById('siteDrawerMask');
-  if (d) { d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); }
-  if (m) m.classList.remove('open');
-  document.body.style.overflow = '';
-}
-function initDrawer() {
-  const drawer = document.getElementById('siteDrawer');
-  const mask = document.getElementById('siteDrawerMask');
-  const btn = document.getElementById('drawerToggle');
-  const close = document.getElementById('drawerClose');
-  if (!drawer || !mask || !btn) return;
-  function openDrawer() {
-    drawer.classList.add('open');
-    mask.classList.add('open');
-    drawer.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
-  }
-  btn.addEventListener('click', openDrawer);
-  if (close) close.addEventListener('click', closeDrawer);
-  mask.addEventListener('click', closeDrawer);
-  drawer.querySelectorAll('a').forEach(a => a.addEventListener('click', closeDrawer));
-  if (!window.__drawerEscBound) {
-    window.__drawerEscBound = true;
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') closeDrawer();
-    });
-  }
-}
 
 // ---------- 统一顶部栏 ----------
 // 用法：页面在 body 顶部放一个 <div id="navContainer"></div>，然后调用 renderNav();
 // 提供「我的页面」「控制面板(仅管理员)」「退出登录」下拉菜单，与全站一致。
-// 顶部栏主导航（仅保留用户系统入口）
-const NAV_LINKS = [
-  { href: '/profile.html', text: '个人中心' },
-  { href: '/admin.html', text: '控制面板', adminOnly: true }
-];
+// 顶部栏主导航（仅保留站点标识与用户系统入口）
+const NAV_LINKS = [];
 // 抽屉内的次级入口
 const DRAWER_LINKS = [];
 
@@ -392,11 +338,6 @@ function renderNav() {
     }
     return `<a href="${l.href}" class="text-gray-500 hover:text-gray-900 transition-colors"${active}>${l.text}</a>`;
   }).join('');
-  const drawerLinksHtml = DRAWER_LINKS.map(l => `
-    <a href="${l.href}" class="site-drawer-link">
-      <span class="dl-t">${l.text}</span>
-      <span class="dl-d">${l.desc || ''}</span>
-    </a>`).join('');
 
   box.innerHTML = `
   <nav class="w-full px-6 py-4 site-nav-bar">
@@ -405,9 +346,6 @@ function renderNav() {
         <a href="/index.html" class="text-xl font-semibold text-gray-900 hover:text-gray-700 transition-colors">Suan</a>
         <div class="flex items-center gap-6 text-sm">
           ${linksHtml}
-          <button id="drawerToggle" class="site-drawer-btn" title="更多" aria-label="打开抽屉菜单">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="18" height="18"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
-          </button>
         </div>
       </div>
       <div id="navSlot" class="flex items-center gap-2"></div>
@@ -426,54 +364,12 @@ function renderNav() {
             <div id="userMenuName" class="text-sm font-medium text-gray-900 text-left"></div>
             <div id="userMenuMeta" class="text-xs text-gray-500 text-left mt-0.5"></div>
           </div>
-          <div id="userMenuBalance" class="px-4 py-2 border-b border-gray-100">
-            <div class="flex items-center justify-between text-xs text-gray-500">
-              <span class="flex items-center gap-1">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" /></svg>
-                EquaCoin
-              </span>
-              <span id="userEC" class="font-medium text-gray-700">0</span>
-            </div>
-          </div>
           <a href="/profile.html" class="px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 cursor-pointer flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg> 我的页面</a>
           <button id="logoutBtn" class="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 cursor-pointer">退出登录</button>
         </div>
       </div>
     </div>
-  </nav>
-  <div id="siteNoticeBar" class="hidden w-full px-6 py-2 bg-amber-50 text-amber-800 text-sm text-center border-b border-amber-100"></div>
-  <div id="siteDrawerMask" class="site-drawer-mask"></div>
-  <aside id="siteDrawer" class="site-drawer" aria-hidden="true">
-    <div class="site-drawer-head">
-      <span class="site-drawer-title">更多</span>
-      <button id="drawerClose" class="site-drawer-close" title="关闭" aria-label="关闭">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="16" height="16"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-      </button>
-    </div>
-    <nav class="site-drawer-body">
-      <div class="mobile-nav-group" id="mobileNavGroup"></div>
-      ${drawerLinksHtml}
-    </nav>
-  </aside>`;
-
-  // 手机端抽屉内的主导航（桌面隐藏）
-  (function(){
-    var g = document.getElementById('mobileNavGroup');
-    if (!g) return;
-    var path = location.pathname;
-    var html = NAV_LINKS.map(function(l){
-      if (l.adminOnly) {
-        var u = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
-        if (!u || u.role !== 'admin') return '';
-      }
-      var active = path === l.href ? ' style="color:#111827;font-weight:600"' : '';
-      return '<a href="' + l.href + '" class="site-drawer-link"' + active + '>'
-        + '<span class="dl-t">' + l.text + '</span>'
-        + '<span class="dl-d">' + (l.desc || '') + '</span>'
-        + '</a>';
-    }).join('');
-    g.innerHTML = html;
-  })();
+  </nav>`;
 
   // 挂载登录弹窗（若页面没有）
   if (!document.getElementById('loginModal')) {
@@ -508,7 +404,6 @@ function renderNav() {
   }
 
   ensureDrawerStyle();
-  initDrawer();
 
   // 还原插槽内容（页面注入的工具条等）
   const newSlot = document.getElementById('navSlot');
